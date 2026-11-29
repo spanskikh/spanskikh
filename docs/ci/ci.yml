@@ -19,8 +19,8 @@ jobs:
           python -m pip install --upgrade pip
           pip install ".[dev]"
       - name: Lint (ruff)
-        run: ruff check tests
+        run: ruff check tests docs/dev-log
       - name: Type-check (mypy --strict)
-        run: mypy --strict tests
+        run: mypy --strict tests docs/dev-log
       - name: Run profile quality & hygiene tests
         run: pytest -v

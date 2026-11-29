@@ -19,21 +19,23 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 2. **Execution Gate (`CR-XXX`):**
    - Persist incremental scripts/patches in `docs/dev-log/YYYYMMDD-HHMMSS_<cr-id>_<slug>.(sh|py|patch)` with an explicit `# Target: <relative_path>` header.
 3. **Verification & Closure Gate:**
-   - Execute checks via `./scripts/run_logged.sh <task> -- <cmd>` (`.venv/bin/ruff check src tests`, `.venv/bin/mypy src tests --strict`, `.venv/bin/pytest -v -m "not integration"`).
+   - Execute checks via `./scripts/run_logged.sh <task> -- <cmd>`:
+     - Product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`): `.venv/bin/ruff check src tests`, `.venv/bin/mypy src tests --strict`, `.venv/bin/pytest -v -m "not integration"`.
+     - SSoT governance hub (`spanskikh`, no `src/`): `.venv/bin/ruff check tests docs/dev-log`, `.venv/bin/mypy --strict tests docs/dev-log`, `.venv/bin/pytest -v`.
    - Verify that every discovered `BUG-XXX` / `CAPA-XXX` is registered in `spanskikh/docs/DEFECTS_AND_CAPA.md` (`CAPA-010`) and that `[project].version` in `<repo>/pyproject.toml` matches `X.Y.Z` for every modified repository (`CAPA-011`).
    - **Two-Phase Black-Box Audit Gate & OS-Isolated Zero-Context Audit Runner (`CAPA-014`):** Before tagging/pushing major or hardening releases (`v0.10.x` / `v1.0.0`), execute a two-phase zero-context audit under an OS-isolated account:
-     - **Phase A (Discovery Audit):** Generate an isolated audit bundle (`create-audit-bundle.sh`) for each repository and run a zero-context black-box review to uncover latent logic, concurrency, container, or hygiene defects (`BUG-XXX` / `CAPA-XXX`).
+     - **Phase A (Discovery Audit):** Generate an isolated audit bundle (`scripts/create-audit-bundle.sh`) for each repository and run a zero-context black-box review to uncover latent logic, concurrency, container, or hygiene defects (`BUG-XXX` / `CAPA-XXX`).
      - **Phase B (Verification Re-Audit):** After patching all discovered defects, regenerate every repository bundle from the patched state and run a second zero-context black-box audit confirming zero regressions and full resolution of all `docs/DEFECTS_AND_CAPA.md` items, followed by a portfolio-wide black-box audit of `spanskikh/spanskikh` before public push.
-     - **OS-Isolated Zero-Context Audit Runner (`sudo -iu auditor`, `chmod 700`):** To enforce hard OS-level isolation with zero developer workspace leakage, run black-box audits under a dedicated `auditor` account whose home directory is locked with `chmod 700` and authenticated with a separate OAuth principal. Use `./scripts/run_isolated_audit.sh <repo_name>` (`PAGER=cat`) to regenerate the bundle via `~/projects/create-audit-bundle.sh`, purge `~auditor/inbox/*` and `~auditor/outbox/*`, stage ONLY that single repository's bundle and prompt read-only (`0400`) in `~auditor/inbox/`, invoke read-only `sudo -iu auditor` `agy chat --mode plan`, and save the resulting report to `<repo>/audits/`.
+     - **OS-Isolated Zero-Context Audit Runner (`sudo -u auditor -H`, `chmod 700`):** To enforce OS-level filesystem isolation with zero developer workspace leakage, run black-box audits under a dedicated `auditor` account authenticated with a separate OAuth principal, with `chmod 700` enforced on **both** the developer's `$HOME` (preventing `auditor` from reading developer workspaces) and `~auditor` (isolating audit staging/outputs). Use `./scripts/run_isolated_audit.sh <repo_name>` (`PAGER=cat`) to validate inputs, verify `0700` modes via `stat`, regenerate the bundle via `scripts/create-audit-bundle.sh`, purge `~auditor/inbox/*` and `~auditor/outbox/*`, stage ONLY that single repository's bundle and prompt read-only (`0400`) in `~auditor/inbox/`, invoke read-only `sudo -u auditor -H` `agy --mode plan --effort <level> --output-format text -p <prompt>`, and save the resulting report to `<repo>/audits/`.
    - Record verified metrics and log artifact paths in `CHANGELOG.md`, tag `vX.Y.Z`, and push `main` + tags.
 
 ---
 
 ## 3. Language & Document Role Policy
-- **Chat vs. Git Language Split:** Interactive chat discussions with AI collaborators may be conducted in Russian or English, but **all Git-tracked files** (code, docstrings, comments, `README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/releases/*`, `docs/dev-log/*`) must be written **strictly in English** (enforced by `LANGUAGE_DRIFT_CYRILLIC` in `tests/test_docs_quality.py`).
-- **Public Showcase (`README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/ARCHITECTURE.md`, `docs/DEFECTS_AND_CAPA.md`):** Enforced by deterministic AST/Markdown checks + 9 seeded mutation counterexamples + local `Ollama` rubric (`>= 4/5`).
+- **Chat vs. Git Language Split:** Interactive chat discussions with AI collaborators may be conducted in Russian or English, but **all Git-tracked files** (code, docstrings, comments, `README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/releases/*`, `docs/dev-log/*`) must be written **strictly in English** (enforced by `LANGUAGE_DRIFT_CYRILLIC` in product-repo `tests/test_docs_quality.py` and `scan_hygiene` in hub `tests/test_profile_quality.py`).
+- **Public Showcase (`README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/ARCHITECTURE.md`, `docs/DEFECTS_AND_CAPA.md`):** Product repositories enforce deterministic AST/Markdown checks + seeded mutation counterexamples + optional live local `Ollama` rubric (`>= 4/5`) in `tests/test_docs_quality.py`; the `spanskikh` hub enforces pure-function validators (`scan_hygiene`, `validate_changelog`, `validate_registry`, `validate_markdown_structure`, `validate_count_parity`) + `30` parametrized seeded mutation counterexamples + shell-script subprocess tests (`68` hub tests total) in `tests/test_profile_quality.py` and `tests/test_run_logged.py`.
 - **Forensic Audit (`docs/releases/*`, `docs/dev-log/*`):** Versioned in Git for engineering due diligence.
-- **Ephemeral Execution Logs (`logs/YYYYMMDD-HHMMSS_<task>.{stdout,stderr,log}`):** Gitignored (`logs/`); verified by `tests/test_run_logged.py`.
+- **Ephemeral Execution Logs (`logs/YYYYMMDD-HHMMSS-<pid>_<task>.{stdout,stderr,log}`):** Gitignored (`logs/`); verified by `tests/test_run_logged.py`.
 
 ---
 
@@ -44,25 +46,25 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 - **Two-Phase Plan-Then-Edit Gate (`CAPA-008`) & Prompt/Log Archival (`CAPA-009`):** Every code Change Request (`CR-NNN`) must execute in two logged phases with both phase prompts and log paths (`logs/vX.Y.Z-crNNN-{plan,edit}.log`) archived in the release retrospective (`docs/releases/vX.Y.Z-retrospective.md`) and `docs/dev-log/`:
   1. **Phase 1 — Read-Only Plan & Contract Audit (`--mode plan`):** Inspect `DEVPROCESS.md`, `docs/releases/vX.Y.Z-refine.md`, and target contracts (`models.py`, `contracts.py`, `server.py`, existing tests per `CAPA-002`) without mutating files:
      ```bash
-     agy chat --mode plan --add-dir ~/projects \
+     agy --mode plan --add-dir ~/projects --output-format text -p \
        "Read spanskikh/DEVPROCESS.md, docs/releases/vX.Y.Z-refine.md, and <repo>/{src,tests}. Produce a concise file-by-file plan and verification checklist for CR-NNN without editing files." \
        > logs/vX.Y.Z-crNNN-plan.log 2>&1
      ```
   2. **Phase 2 — Accept-Edits Implementation & Logged Verification (`--mode accept-edits`):** Execute the approved plan, enforce string literals `<= 85` chars, record `docs/dev-log/` artifact, run verification gates via `./scripts/run_logged.sh`, and stop at the HITL Git boundary:
      ```bash
-     agy chat --mode accept-edits --add-dir ~/projects \
+     agy --mode accept-edits --add-dir ~/projects --output-format text -p \
        "Execute approved CR-NNN plan in <repo> under spanskikh/DEVPROCESS.md: implement modules/tests (strings <= 85 chars), add docs/dev-log/ artifact, run ruff/mypy --strict/pytest via ./scripts/run_logged.sh, update CHANGELOG.md, and print git status + git diff --stat (HITL Gate: do NOT run git commit, git tag, or git push)." \
        > logs/vX.Y.Z-crNNN-edit.log 2>&1
      ```
 - **Deferred & Scoped Tools:** `Aider` is deferred. Local `Ollama` is restricted strictly to domain/business features and grammar-constrained LLM-as-a-Judge evaluation (`CAPA-006`: `<PydanticModel>.model_json_schema()`, `temperature=0.0`, `timeout >= 180.0s`).
 - **Human-in-the-Loop (HITL) Git Gate (`CAPA-008`):** Agents edit files, run non-mutating git inspection (`git status`, `git diff`, `git log`, `git rev-parse`), and execute verification checks (`ruff`, `mypy --strict`, `pytest` routed to `logs/`). The explicit manual human perimeter covers `git diff` review, `git commit`, `git tag`, `git push`, and final release sign-off (mutating git and destructive shell commands are also denied to agents in `~/.config/antigravity/settings.json`).
 - **FastMCP `stdio` Conventions (`agy mcp`):** Register and inspect local `FastMCP` `stdio` servers via `agy mcp add|list|enable|disable|remove` (global config `~/.gemini/config/mcp_config.json`; flags precede `<name>`). `stdio` servers must never pollute `stdout` with non-JSON-RPC logs; route diagnostics to `stderr` or `logs/`.
-- **Local Toolchain & Workspace Scratchpad:** Always use `.venv/bin/ruff`, `.venv/bin/mypy --strict`, and `.venv/bin/pytest` inside each repository (never paid cloud APIs). Place temporary helper scripts in `~/projects/tmp/` rather than system `/tmp`.
+- **Local Toolchain, Cloud SDLC Disclosure & Workspace Scratchpad:** Always use `.venv/bin/ruff`, `.venv/bin/mypy --strict`, and `.venv/bin/pytest` inside each repository; runtime product code and local test suites never call paid cloud LLM APIs. **Cloud SDLC/Audit & GDPR Scope Disclosure:** During software development and `CAPA-014` black-box audits, the developer/auditor invokes the external cloud-backed Antigravity CLI (`agy`) over OAuth on repository source/bundles; full GDPR/BDSG operational compliance workflows (DPIA, retention, erasure) are outside library scope. Place temporary helper scripts in `~/projects/tmp/` rather than system `/tmp`.
 - **Interactive Shell Hygiene:** Never paste `set -e` into multi-line interactive `bash` commands (use `|| break` in loops). Keep `core.pager = "less -FRX"`, `GIT_PAGER=cat`, and `GH_PAGER=cat` (`gh config set pager cat`).
 - **Zero-Guesswork Contract Rule:** Never guess Pydantic field names or `@mcp.tool()` signatures; inspect `models.py` and `server.py` first before writing tests.
 - **Compact Exchange Protocol:** Deliver new modules/tests as clean code blocks with `Target: <relative_path>` headers rather than giant shell heredocs, and paste only compact 5–10 line summaries from `logs/*.log` into chat.
 - **PTY Paste & Indentation Safety (`<= 35 lines / <= 1.5 KiB`):** Never paste multi-line blocks exceeding 35 lines or 1.5 KiB into an interactive terminal; split payloads into atomic chunks <= 1.5 KiB.
-- **Log Routing & Summary Cap (`<= 15 lines`):** Route all linter, `mypy`, and `pytest` outputs into `logs/YYYYMMDD-HHMMSS_<task>.log` and never touch system `/tmp`; print at most 15 tail lines to stdout.
+- **Log Routing & Summary Cap (`<= 15 lines`):** Route all linter, `mypy`, and `pytest` outputs into `logs/YYYYMMDD-HHMMSS-<pid>_<task>.log` via `./scripts/run_logged.sh` (deterministic FIFO/PID `wait`, zero `/tmp` usage); print at most 15 tail lines per stream to stdout/stderr (configurable via `RUN_LOGGED_MAX_LINES`).
 - **SBOM & Path Hygiene (`CAPA-007`):** Strip PEP 610 local `file://` `externalReferences` from `CycloneDX` SBOM outputs before asserting path hygiene or publishing artifacts. Zero hardcoded `/home/<user>/` paths in tracked files or generated artifacts.
 
 ---
@@ -77,7 +79,7 @@ Normative standard governing release lifecycle, traceability, document roles, qu
   - `v0.9.0` (Last Feature Release): `CR-024` (topology-aware integration runner), `CR-025` (`FastMCP` Supervisor/Worker chain across all 4 dev repos), `CR-026` (shared `CycloneDX` PEP 610 `file://` sanitizer CLI).
   - `v0.10.0` (Harden & Observability): Cross-agent `OpenTelemetry`/`OpenInference` `trace_id`, deterministic adversarial payload regression gate (`CR-030`), and Golden Trace replay.
   - `v0.10.1` / `v0.10.2` (Black-Box Remediation & Standalone Onboarding): `FEAT-011` standalone containers/offline demos and `BUG-006..014` formal verifier / concurrency / packaging fixes.
-  - `v1.0.0` (Compliance Pack): Signed Release Evidence Bundle (`EU AI Act` Art. 9/12/14/15, `ISO/IEC 42001`, `ISO/IEC 24029`).
+  - `v1.0.0` (Compliance Pack): Planned Signed Release Evidence Bundle (`EU AI Act` Art. 9/12/14/15, `ISO/IEC 42001`, and formal symbolic-boundary verification evidence; `FEAT-007` / `FEAT-008`).
   - `v1.1.0+` (`v1.X.X` Domain Extensions): Post-`v1.0.0` domain extensions (e.g., `logistics-ops`) and autonomous background agents inside domain apps.
 
 ---

@@ -9,13 +9,17 @@ Practical executive and operator guide explaining what business problems the fou
 Enterprises adopting Large Language Models (LLMs) for infrastructure planning, compliance policy drafting, recruiting/RFP synthesis, or transactional front-desk operations face three recurring failure modes:
 1. **Unbounded Hallucinations & Policy Drift:** Standard LLMs output plausible text or JSON that silently violates regulatory rules, fabricates candidate skills, or introduces security backdoors.
 2. **Financial & Transactional Corruption:** Allowing an LLM agent to trigger database writes directly can double-book inventory under concurrent traffic (`TOCTOU` races) or post unbalanced accounting entries.
-3. **Cloud Cost & Data Sovereignty Risks:** Routing sensitive financial rules, candidate CVs, or operational logs to external paid APIs creates GDPR/BDSG exposure and unpredictable token bills.
+3. **Cloud Runtime Cost & Third-Party Inference Egress:** Routing sensitive financial rules, candidate CVs, or operational logs to external paid inference APIs increases data-egress exposure and creates unpredictable token bills.
 
-The `spanskikh` product suite eliminates these failure modes by treating the local LLM (`Ollama: qwen2.5-coder:7b` + `nomic-embed-text`) strictly as an **untrusted candidate synthesizer**. Every proposal is compiled into **`Pydantic v2` structural contracts**, mathematically proven for consistency by the **`Z3` SMT Theorem Prover** (or repaired via **Counterexample-Guided Inductive Synthesis — `CEGIS`**), correlated with **W3C TraceContext / `OpenInference` `trace_id` spans (`CR-029`)**, hardened against a **deterministic 25-case adversarial payload suite (`PyRIT` taxonomy, `CR-030`)**, and enforced by relational storage constraints (`PostgreSQL btree_gist` and `DuckDB` audit logs) across a zero-cloud, two-node Linux cluster (`hippo` 24 GiB RAM + `rhino` 16 GiB RAM).
+The `spanskikh` product suite mitigates these runtime failure modes by treating the local LLM (`Ollama: qwen2.5-coder:7b` + `nomic-embed-text`) strictly as an **untrusted candidate synthesizer**. Every proposal is compiled into **`Pydantic v2` structural contracts**, mathematically proven for consistency by the **`Z3` SMT Theorem Prover** (or repaired via **Counterexample-Guided Inductive Synthesis — `CEGIS`**), correlated with **W3C TraceContext / `OpenInference` `trace_id` spans (`CR-029`)**, hardened against a **deterministic 25-case adversarial payload suite (`PyRIT` taxonomy, `CR-030`; no LLM in the loop)**, and backed by relational storage constraints (`PostgreSQL btree_gist` and `DuckDB` audit logs) with **100% local runtime execution** (zero paid cloud LLM API keys at runtime) on either a standalone machine (`FEAT-011`) or a two-node Linux cluster (`hippo` 24 GiB RAM + `rhino` 16 GiB RAM).
+
+> **Scope Disclaimer (GDPR/BDSG & Cloud-Backed SDLC Tooling):** Full GDPR/BDSG operational compliance workflows (DPIA, data retention schedules, erasure/DSAR handling, and lawful-basis governance) are **outside the scope** of these verification libraries and remain the responsibility of the deploying operator. Additionally, while all **runtime** product execution (`Ollama`, `Z3`, `DuckDB`, `PostgreSQL`) runs locally with zero paid cloud APIs, during software development and `CAPA-014` black-box audits the developer/auditor invokes the external cloud-backed Antigravity CLI (`agy`) over OAuth on repository source and audit bundles.
 
 ---
 
-## 2. End-to-End Multi-Agent Value Chain (`v0.10.2`)
+## 2. Synthetic Multi-MCP Orchestration Showcase (`v0.10.2`)
+
+> **Standalone Products vs. Synthetic Showcase:** The four repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`) serve **separate operational domains** and run independently. The 4-hop chain below is a **synthetic multi-MCP orchestration showcase** (`sandbox_init.orchestrator`) built to demonstrate cross-repository `FastMCP` `stdio` composition, 12-tool namespace disjointness, fail-closed `UNSAT` short-circuiting, and W3C `trace_id` propagation across independent worker servers.
 
 ```mermaid
 flowchart LR
@@ -31,12 +35,12 @@ flowchart LR
     P4 -->|audit_hostel_checkin: SAT| OUT["Verified Execution + DuckDB Trace & UAT-5 Replay"]
 ```
 
-| Product Repository | Target Business Function | Core Business Problem Solved | Deterministic Guardrails (`Z3` / DB / `Pydantic`) | Measurable Business Outcome (`v0.10.2`) |
+| Product Repository | Target Business Function | Core Business Problem Solved | Deterministic Guardrails (`Z3` / DB / `Pydantic`) | Verified Offline & Live Integration Outcomes (`v0.10.2`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **A1: `sandbox-init`** | Infrastructure Capacity, Topology, Pre-Release Audit & SBOM Governance | Prevents server OOM crashes during local AI inference, host/Docker config drift (`CR-024`), cold-load `Ollama` timeouts (`CR-028`), concurrent `DuckDB` lock failures (`BUG-009`), clean-clone/verifier diagnostic gaps (`BUG-014`), and local path leaks in SBOMs (`CR-026`). | Z3 linear/implication RAM solver (`24 GiB` / `16 GiB`, explicit `< 1` & overflow diagnostics `BUG-014`), `/proc/meminfo` headroom gate, thread-safe `DuckDB` store, AST/git release auditor with `.py` Cyrillic scan (`CR-028`, `BUG-014`), and `CycloneDX` PEP 610 `file://` SBOM sanitizer. | `0` OOM allocation escapes; `5/5` repos pass pre-release audit; `4/4` deterministic `CycloneDX` SBOMs (`83` offline + `3` live tests green; verified by **`UAT-1`**). |
-| **B1: `abstract-ops`** | Cybersecurity RBAC & Financial Underwriting Compliance | Prevents unauthorized external access without MFA, contradictory underwriting rules, dead policy logic, unequal-priority shadowing (`BUG-008`), duplicate-`rule_id` solver crashes (`BUG-013`), and concurrent `DuckDB` write failures (`BUG-009`). | `Pydantic v2` unique `rule_id` guard (`BUG-013`), Z3 SMT priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`), real `unsat_core()`, MFA invariant proof, bounded CEGIS repair (`1 <= max_iters <= 20`, async `DuckDB` offloading `BUG-013`), and thread-safe `DuckDB`. | `0` false `SAT` across `180` adversarial/fuzz specs + `25/25` deterministic adversarial payloads (`CR-030`); `httpx.MockTransport` CI repair converges in `<= 2` iterations (`54` offline tests green; verified by **`UAT-2`**). |
-| **C1: `interview-ops`** | Executive Recruiting, HR Tailoring & RFP Proposal Grounding | Eliminates fabricated candidate skills sneaked in from job descriptions (`BUG-007`), hyphenated compound skill bypasses (`BUG-012`), inverted or forged tenure dates, and unconverged proposal leaks while transparently reporting skill gaps. | Hybrid `pgvector` + `tsvector` `RRF` retrieval (plus offline `InMemoryHybridEngine`), Pydantic `start_year <= end_year`, Z3 referential/chronological/hyphen-safe lexical guards (`BUG-007`, `BUG-012`), indexed `unsat_core()`, and fail-closed MCP output (`proposal=None` on non-convergence). | Live `pgvector` RRF query benchmark (pre-computed embeddings): `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`; `100%` of tested fabricated skills/years blocked (`51` offline tests green; verified by **`UAT-3`**). |
-| **D1: `hostel-ops`** | Hospitality Check-In Operations, Housekeeping & Accounting | Prevents double-booked beds under concurrent check-ins, check-ins into uncleaned rooms (`BUG-006`), cross-bed state-binding bypasses / audit spoofing (`BUG-010`), and unbalanced financial ledger postings. | Z3 zero-sum triple-entry conservation (`sum == 0`), authoritative DB `clean_state` gate (`BUG-006`), cross-bed `expected_bed_id` binding (`BUG-010`), iterative `solver.unsat_core()` (`BUG-011`), optimistic SQL `WHERE bed_id = %s AND clean_state = 'CLEAN'`, and PostgreSQL `btree_gist` (`23P01`). | `0.0%` double-booking escape under live concurrent race tests; `100%` balanced ledger transactions (`45` offline tests green; verified by **`UAT-4`**). |
+| **A1: `sandbox-init`** | Infrastructure Capacity, Topology, Pre-Release Audit & SBOM Governance | Prevents server OOM crashes during local AI inference, host/Docker config drift (`CR-024`), cold-load `Ollama` timeouts (`CR-028`), concurrent `DuckDB` lock failures (`BUG-009`), clean-clone/verifier diagnostic gaps (`BUG-014`), and local path leaks in SBOMs (`CR-026`). | Z3 linear/implication RAM solver (`24 GiB` / `16 GiB`, explicit `< 1` & overflow diagnostics `BUG-014`), `/proc/meminfo` headroom gate, thread-safe `DuckDB` store, AST/git release auditor with `.py` Cyrillic scan (`CR-028`, `BUG-014`), and `CycloneDX` PEP 610 `file://` SBOM sanitizer. | **`v0.10.2` Offline:** `83` offline tests green (`0` OOM allocation escapes; `5/5` repos pass `release_audit`; `4/4` sanitized `CycloneDX` SBOMs; verified by **`UAT-1`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `3/3` live tests executed and passed (`EXIT_CODE: 0`) on `hippo <-> rhino` (part of `8/8` live cluster pass). |
+| **B1: `abstract-ops`** | Cybersecurity RBAC & Financial Underwriting Compliance | Prevents unauthorized external access without MFA, contradictory underwriting rules, dead policy logic, unequal-priority shadowing (`BUG-008`), duplicate-`rule_id` solver crashes (`BUG-013`), and concurrent `DuckDB` write failures (`BUG-009`). | `Pydantic v2` unique `rule_id` guard (`BUG-013`), Z3 SMT priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`), real `unsat_core()`, MFA invariant proof, bounded CEGIS repair (`1 <= max_iters <= 20`, async `DuckDB` offloading `BUG-013`), and thread-safe `DuckDB`. | **`v0.10.2` Offline:** `54` offline tests green (`0` false `SAT` across `180` adversarial/fuzz specs + `25/25` deterministic adversarial payloads `CR-030`; `httpx.MockTransport` CI repair converges in `<= 2` iterations; verified by **`UAT-2`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `1/1` live integration test executed and passed (`EXIT_CODE: 0`). |
+| **C1: `interview-ops`** | Executive Recruiting, HR Tailoring & RFP Proposal Grounding | Eliminates fabricated candidate skills sneaked in from job descriptions (`BUG-007`), hyphenated compound skill bypasses (`BUG-012`), inverted or forged tenure dates, and unconverged proposal leaks while transparently reporting skill gaps. | Hybrid `pgvector` + `tsvector` `RRF` retrieval (plus offline `InMemoryHybridEngine`), Pydantic `start_year <= end_year`, Z3 referential/chronological/hyphen-safe lexical guards (`BUG-007`, `BUG-012`), indexed `unsat_core()`, and fail-closed MCP output (`proposal=None` on non-convergence). | **`v0.10.2` Offline:** `51` offline tests green (`100%` of tested fabricated skills/years blocked; verified by **`UAT-3`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `2/2` live tests executed and passed (`EXIT_CODE: 0`); live `pgvector` RRF query benchmark (pre-computed embeddings): `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 75.41 ms`. |
+| **D1: `hostel-ops`** | Hospitality Check-In Operations, Housekeeping & Accounting | Prevents double-booked beds under concurrent check-ins, check-ins into uncleaned rooms (`BUG-006`), cross-bed state-binding bypasses / audit spoofing (`BUG-010`), and unbalanced financial ledger postings. | Z3 zero-sum triple-entry conservation (`sum == 0`), authoritative DB `clean_state` gate (`BUG-006`), cross-bed `expected_bed_id` binding (`BUG-010`), iterative `solver.unsat_core()` (`BUG-011`), optimistic SQL `WHERE bed_id = %s AND clean_state = 'CLEAN'`, and PostgreSQL `btree_gist` (`23P01`). | **`v0.10.2` Offline:** `46` offline tests green (`100%` balanced ledger transactions; verified by **`UAT-4`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `2/2` live tests executed and passed (`EXIT_CODE: 0`), verifying `FOR UPDATE` + `btree_gist` `ExclusionViolation` (`23P01`, `0.0%` double-booking escape) on `rhino` (`CAPA-001` satisfied; `8/8` live cluster tests passed). |
 
 ---
 
@@ -48,13 +52,13 @@ flowchart LR
 - **Business Problem:** Running local AI models alongside relational databases on fixed on-premise hardware frequently causes Out-Of-Memory (OOM) outages or build starvation. Additionally, running live integration suites across host workstations and Docker containers normally requires fragile manual `.env` edits, while Python editable installs (`PEP 610`) leak developer workstation paths (`file:///...`) into compliance SBOM artifacts.
 - **Practical Workflow (`UAT-1`):**
   1. **Input:** Operator requests a single-node or two-node (`hippo` + `rhino`) memory allocation plan for LLM inference (`h_llm`, `r_llm`), database engines (`h_db`, `r_db`), and OS/build reserve (`h_res`, `r_res`), or invokes the CEGIS synthesizer.
-  2. **Deterministic Verification (`Z3` + Telemetry):**
-     - Verifies total node caps (`h_llm + h_db + h_res <= 24 GiB` with `h_res >= 4 GiB`; `r_llm + r_db + r_res <= 16 GiB` with `r_res >= 3 GiB`).
+  2. **Deterministic Verification (`Z3` + Telemetry + Clean-Clone Audit `BUG-014`):**
+     - Verifies total node caps (`h_llm + h_db + h_res <= 24 GiB` with `h_res >= 4 GiB`; `r_llm + r_db + r_res <= 16 GiB` with `r_res >= 3 GiB`) and emits explicit `< 1 GiB` lower-bound and positive `overflow > 0` counterexample diagnostics in `verify_allocation()` (`BUG-014`).
      - Enforces workload anti-affinity on `rhino` (`Implies(r_llm > 6, r_db <= 4)`) and cluster-wide build headroom (`>= 4 GiB` free on at least one node).
-     - Samples live `/proc/meminfo` via `record_node_memory_telemetry` and persists audit verdicts to `DuckDB`.
-  3. **Topology, Warmup, Pre-Release Audit & Supply-Chain Automation (`CR-024`, `CR-026`, `CR-028`):**
+     - Samples live `/proc/meminfo` (or fixture input in offline `UAT-1`, `BUG-014`) via `record_node_memory_telemetry` and persists audit verdicts to thread-safe `DuckDB` (`BUG-009`), resolving `AUDIT_DB_PATH`/`OLLAMA_URL`/`OLLAMA_MODEL` dynamically at call time (`BUG-014`).
+  3. **Topology, Warmup, Pre-Release Audit & Supply-Chain Automation (`CR-024`, `CR-026`, `CR-028`, `BUG-014`):**
      - `sandbox_init.topology` (`./scripts/run_integration.sh`) automatically detects host vs. container runtime, maps container hostnames (`ollama`, `host.docker.internal`, `/app/data/*`) to `127.0.0.1` and local repository data directories, and warms up `qwen2.5-coder:7b` and `nomic-embed-text` (`--warmup-ollama`, `FEAT-002`).
-     - `sandbox_init.release_audit` (`./scripts/run_release_audit.sh`, `FEAT-001`) audits all 5 repositories for `<= 85` char Python string literals, host-path/secret hygiene, `pyproject.toml` version parity (`CAPA-011`), `DEFECTS_AND_CAPA.md` registration (`CAPA-010`), and `CAPA-009` phase logs.
+     - `sandbox_init.release_audit` (`./scripts/run_release_audit.sh`, `FEAT-001`) audits all 5 repositories for `<= 85` char Python string literals, host-path/secret hygiene, full-tree `*.md` & `*.py` Cyrillic scanning (`[\u0400-\u04FF]`, `BUG-014`), `pyproject.toml` version parity (`CAPA-011`), `DEFECTS_AND_CAPA.md` registration (`CAPA-010`), and clean-clone/container offline verification (`BUG-014`, `CAPA-015`).
      - `sandbox_init.sbom` (`./scripts/sanitize_sbom.sh --all-repos`) strips PEP 610 local `file://` references from `CycloneDX` BOMs across all 4 repositories and verifies zero host-path leakage (`CAPA-007`).
 - **Exposed `FastMCP` `stdio` Tools:** `check_cluster_allocation`, `check_cluster_plan`, `synthesize_valid_allocation`, `record_node_memory_telemetry`.
 
@@ -66,11 +70,12 @@ flowchart LR
 - **Business Problem:** When compliance rules or access policies are drafted or updated (by humans or LLMs), subtle logical overlaps allow an external contractor without Multi-Factor Authentication (MFA) to trigger an `ALLOW` rule, or introduce dead/shadowed rules that never fire in production.
 - **Practical Workflow (`UAT-2`):**
   1. **Input:** A natural-language policy specification (via `synthesize_verified_policy`) or a structured JSON `RuleSetProposal` containing prioritized `ALLOW`/`DENY` rules over `clearance_level`, `amount`, `is_external`, and `mfa_verified` (via `audit_policy_ruleset`).
-  2. **Deterministic Verification (`Z3` Priority-Ordered Effective Activation + `CEGIS`, `BUG-008`):**
+  2. **Deterministic Verification (`Pydantic v2` Unique `rule_id` + `Z3` Priority-Ordered Effective Activation + Bounded `CEGIS`, `BUG-008`, `BUG-013`):**
+     - **Schema Uniqueness & Iteration Bounds (`BUG-013`):** `Pydantic v2` `@model_validator` enforces unique `rule_id` values on `RuleSetProposal` (preventing unhandled duplicate Z3 tracking-label `Z3Exception` crashes), while `synthesize_verified_policy` enforces `1 <= max_iters <= 20` and offloads blocking `DuckDB` audit writes via `asyncio.to_thread`.
      - **Intrinsic & Effective Reachability (`BUG-008`):** Filters intrinsically unreachable rules first, then encodes priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`) with tracked Z3 assertions (`assert_and_track` + real `unsat_core()`) to detect same-effect subsumption, unequal-priority cross-effect shadowing, and multi-rule intermediate interception.
      - **Equal-Priority Ambiguity / Collision Detection:** Proves no input vector simultaneously satisfies an `ALLOW` and a `DENY` rule on their effective activation regions at the same priority level.
      - **Mandatory MFA Security Guardrail:** Mathematically proves `UNSAT` for any state where `is_external == True`, `mfa_verified == False`, and an `ALLOW` rule effectively activates (respecting higher-priority `DENY` guards while blocking inverted-priority bypasses).
-     - **Bounded `CEGIS` Repair Loop (`DEFAULT_MAX_ITERS = 5`):** When any check fails, Z3 extracts an exact counterexample vector and `unsat_core()` clause labels and feeds them back to the proposer. In the deterministic offline `httpx.MockTransport` CI harness, mocked repair converges in `<= 2` iterations; in live local `Ollama` mode, synthesis iterates up to `DEFAULT_MAX_ITERS = 5` and fails closed (`converged=False`) if unresolved.
+     - **Bounded `CEGIS` Repair Loop (`DEFAULT_MAX_ITERS = 5`, `1 <= max_iters <= 20`):** When any check fails, Z3 extracts an exact counterexample vector and `unsat_core()` clause labels and feeds them back to the proposer. In the deterministic offline `httpx.MockTransport` CI harness, mocked repair converges in `<= 2` iterations; in live local `Ollama` mode, synthesis iterates up to `max_iters` and fails closed (`converged=False`) if unresolved.
   3. **Business Outcome:** Auditable, conflict-free policy JSON persisted to thread-safe `DuckDB` (`BUG-009`) before deployment to production policy engines.
 - **Exposed `FastMCP` `stdio` Tools:** `audit_policy_ruleset`, `synthesize_verified_policy`.
 
@@ -83,12 +88,12 @@ flowchart LR
 - **Practical Workflow (`UAT-3`):**
   1. **Input:** A target job description or RFP requirement query submitted to `hybrid_search_ssot`, `generate_verified_cv_claims`, or `audit_cv_proposal`.
   2. **Hybrid Retrieval (`rhino` PostgreSQL `pgvector` + `tsvector` or Offline `InMemoryHybridEngine`):**
-     - Live mode computes 768-dimensional embeddings (`nomic-embed-text` on `hippo`) and executes Reciprocal Rank Fusion (`RRF`, `k=60`) combining semantic vector similarity with exact lexical full-text ranking over Single Source of Truth (SSOT) experience records. In `test_rrf_benchmark.py` (live `pgvector` hybrid RRF query latency with pre-computed embeddings), retrieval achieves `Recall@3 = 0.9375`, `MRR = 1.0000`, and `p95 = 72.22 ms`.
+     - Live mode computes 768-dimensional embeddings (`nomic-embed-text` on `hippo`) and executes Reciprocal Rank Fusion (`RRF`, `k=60`) combining semantic vector similarity with exact lexical full-text ranking over Single Source of Truth (SSOT) experience records. In `test_rrf_benchmark.py` (live `pgvector` hybrid RRF query benchmark with pre-computed embeddings, verified on `v0.10.2`, `2/2` `@pytest.mark.integration` tests passed, `EXIT_CODE: 0`), retrieval achieved `Recall@3 = 0.9375`, `MRR = 1.0000`, and `p95 = 75.41 ms`.
      - Standalone offline mode (`--offline-demo`) runs `InMemoryHybridEngine` with zero external services.
-  3. **Deterministic Verification (`Pydantic v2` + `Z3` `unsat_core()` + Lexical Guard `CR-003` / `BUG-007`):**
+  3. **Deterministic Verification (`Pydantic v2` + `Z3` `unsat_core()` + Hyphen-Safe Lexical Guard `CR-003` / `BUG-007` / `BUG-012`):**
      - **Schema Chronological Boundary (`BUG-007`):** `Pydantic v2` `@model_validator` rejects inverted date ranges (`start_year > end_year`) on `ExperienceRecord` and `ResumeClaim` before solving.
-     - **Referential & Temporal Grounding:** Z3 proves every synthesized claim references an authentic `source_record_id` from the retrieved SSOT and that company name, `start_year`, and `end_year` match the SSOT record exactly.
-     - **Canonical Lexicon & Job-Description Skill Guard (`BUG-007`):** Combines `CANONICAL_TECH_LEXICON`, `extract_job_description_tokens()` (`job_description` forwarding), longest-match span suppression, and sentence-punctuation-safe matching with tracked Z3 `unsat_core()` diagnostics so unverified skills or years sneaked into free-text `bullet_text` are rejected as `UNSAT`. Unverified job requirements are quarantined into `missing_required_skills`.
+     - **Referential & Temporal Grounding (`BUG-012`):** Z3 proves every synthesized claim references an authentic `source_record_id` from the retrieved SSOT, that company name, `start_year`, and `end_year` match the SSOT record exactly, and that free-text years (`\b(19\d\d|20\d\d)\b`, widened in `BUG-012`) fall inside verified tenure bounds.
+     - **Hyphen-Safe Lexical Skill Guard & Fail-Closed MCP Output (`BUG-007`, `BUG-012`):** Combines `CANONICAL_TECH_LEXICON`, `extract_job_description_tokens()` (`job_description` forwarding), longest-match span suppression (catching hyphenated compound sneak-ins such as `"Kubernetes-based"` while preserving hyphenated lexicon entries like `scikit-learn`), and loop-indexed Z3 tracking labels (`_{s_idx}` / `_{t_idx}`, preventing `c++`/`c#` `_slug` collisions) with real `unsat_core()` diagnostics. When CEGIS fails to converge, `generate_verified_cv_claims` fails closed (`proposal=None`, `BUG-012`); unverified job requirements are quarantined into `missing_required_skills`.
   4. **Business Outcome:** A fact-checked proposal or CV tailored to the client's requirements paired with an explicit, honest skill-gap disclosure.
 - **Exposed `FastMCP` `stdio` Tools:** `hybrid_search_ssot`, `generate_verified_cv_claims`, `audit_cv_proposal`.
 
@@ -131,8 +136,8 @@ Every orchestration run generates a root 32-hex W3C `trace_id` and 16-hex `root_
 | :--- | :--- | :--- | :--- |
 | **`UAT-1`** | Section 3.1 (`sandbox-init`) | Platform Engineer & CISO Auditor | **Offline UAT:** Heterogeneous `24 GiB` / `16 GiB` RAM `SAT`, `rhino` anti-affinity `UNSAT`, `/proc/meminfo` parsing, topology rewrite, and PEP 610 `file://` SBOM scrub. **Live Integration (`@pytest.mark.integration`):** Live `hippo` `/proc/meminfo` & `Ollama` warmup. |
 | **`UAT-2`** | Section 3.2 (`abstract-ops`) | Compliance Officer & Underwriter | **Offline UAT:** External `ALLOW` without MFA `UNSAT`, `CR-002`/`BUG-008` shadowed rule `UNSAT`, and deterministic `audit_policy_ruleset` / `httpx.MockTransport` `<= 2`-iteration CEGIS repair plumbing to `SAT`. **Live Integration:** Stochastic `Ollama` synthesis up to `max_iters=5`. |
-| **`UAT-3`** | Section 3.3 (`interview-ops`) | Technical Recruiter & Proposal Lead | **Offline UAT:** `CR-003`/`BUG-007` free-text skill/year sneak-in `UNSAT` and grounded claim + `missing_required_skills` `SAT` over SSOT fixtures. **Live Integration (`test_rrf_benchmark.py`):** Live `pgvector` + `tsvector` RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`). |
-| **`UAT-4`** | Section 3.4 (`hostel-ops`) | Hospitality Manager & Controller | **Offline UAT:** Unbalanced split-leg / overlapping / `DIRTY` (`BUG-006`) check-in `UNSAT`, `mark_bed_cleaned` -> `CLEAN`, and balanced zero-sum stay (`12000` cents) `SAT`. **Live Integration:** Concurrent `rhino` PostgreSQL `btree_gist` (`23P01`) race test (`BUG-001`). |
+| **`UAT-3`** | Section 3.3 (`interview-ops`) | Technical Recruiter & Proposal Lead | **Offline UAT:** `CR-003`/`BUG-007` free-text skill/year sneak-in `UNSAT` and grounded claim + `missing_required_skills` `SAT` over SSOT fixtures. **Live Integration (`v0.10.2`, `2/2` passed, `test_rrf_benchmark.py`):** Live `pgvector` + `tsvector` RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 75.41 ms`, `EXIT_CODE: 0`). |
+| **`UAT-4`** | Section 3.4 (`hostel-ops`) | Hospitality Manager & Controller | **Offline UAT:** Unbalanced split-leg / overlapping / `DIRTY` (`BUG-006`) check-in `UNSAT`, `mark_bed_cleaned` -> `CLEAN`, and balanced zero-sum stay (`12000` cents) `SAT`. **Live Integration (`v0.10.2`, `2/2` passed):** Concurrent `rhino` PostgreSQL `FOR UPDATE` + `btree_gist` `ExclusionViolation` (`23P01`) race test (`BUG-001`, `BUG-006`, `BUG-010`, `EXIT_CODE: 0`). |
 | **`UAT-5`** | Section 4 (Supervisor Chain) | Enterprise Multi-Agent Operator | **Offline UAT:** 4-hop `FastMCP` `stdio` `SAT` chain (`12` disjoint tools, correlated W3C `trace_id` & `parent_span_id`) + `5/5` Golden Trace replays verified (`mismatches=0`). |
 
 ---
@@ -141,31 +146,68 @@ Every orchestration run generates a root 32-hex W3C `trace_id` and 16-hex `root_
 
 ### 5.1 Standalone Offline Product Quickstarts (`FEAT-011`, Zero API Keys / Zero External DB)
 
-Run any product repository independently via local Python `>= 3.12` or Docker Compose:
+**Prerequisites (Offline Mode):** **Python `>= 3.12`** (with `venv` / `pip`; install `python3-venv` on Debian/Ubuntu) **or** Docker Engine + Docker Compose v2. Each repository below runs independently on a clean machine with no sibling checkouts required:
 
 ```bash
-# A1: sandbox-init — 4-hop FastMCP Supervisor & Z3 capacity demo
-cd ~/projects/sandbox-init
-PYTHONPATH=src .venv/bin/python -m sandbox_init.orchestrator --scenario all --format summary
-docker compose up --build
+mkdir -p ~/projects && cd ~/projects
 
 # B1: abstract-ops — Z3 priority policy auditor & offline CEGIS demo
+git clone https://github.com/spanskikh/abstract-ops.git ~/projects/abstract-ops
 cd ~/projects/abstract-ops
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 PYTHONPATH=src .venv/bin/python -m abstract_ops.cegis --offline-demo
+# Or via Docker Compose:
 docker compose run --rm auditor
 
 # C1: interview-ops — InMemoryHybridEngine + Z3 anti-hallucination demo
+git clone https://github.com/spanskikh/interview-ops.git ~/projects/interview-ops
 cd ~/projects/interview-ops
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 PYTHONPATH=src .venv/bin/python -m interview_ops.cegis --offline-demo
+# Or via Docker Compose:
 docker compose run --rm rag-qa
 
 # D1: hostel-ops — Z3 triple-entry ledger & housekeeping state gate demo
+git clone https://github.com/spanskikh/hostel-ops.git ~/projects/hostel-ops
 cd ~/projects/hostel-ops
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 PYTHONPATH=src .venv/bin/python -m hostel_ops.cegis --offline
+# Or via Docker Compose:
 docker compose run --rm --no-deps ledger python -m hostel_ops.cegis --offline
+
+# A1: sandbox-init — Standalone single-repo Z3 capacity verifier & offline test suite
+git clone https://github.com/spanskikh/sandbox-init.git ~/projects/sandbox-init
+cd ~/projects/sandbox-init
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+PYTHONPATH=src .venv/bin/python -c \
+  "from sandbox_init.contracts import AllocationProposal; \
+   from sandbox_init.verifier import verify_allocation; \
+   print(verify_allocation(AllocationProposal(node='rhino', llm_ram_gb=10, db_ram_gb=4, total_budget_gb=16)).model_dump(exclude={'proposal'}))"
+.venv/bin/pytest -v -m "not integration"
+# Or via Docker Compose (single-repo verifier suite):
+docker compose run --rm verifier pytest -v -m "not integration"
 ```
 
-### 5.2 Cluster Control-Plane & Governance Commands (`sandbox-init`)
+### 5.2 Multi-Repo Orchestration Demo (Requires All 4 Sibling Repositories)
+
+Once **all four** repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`) are cloned as siblings under `~/projects/` with their `.venv` environments installed in Section 5.1, run the synthetic 4-hop `FastMCP` `stdio` Supervisor/Worker chain:
+
+```bash
+cd ~/projects/sandbox-init
+PYTHONPATH=src .venv/bin/python -m sandbox_init.orchestrator --scenario all --format summary
+# Or via Docker Compose (self-contained container demo):
+docker compose up --build
+```
+
+### 5.3 Prerequisites & Environment Variables (Offline Control Plane vs. Live Two-Node Cluster)
+
+| Scope | Required Services, Tools & Paths | Environment Variables / Config Files |
+| :--- | :--- | :--- |
+| **Offline Control Plane** (`run_business_uat.sh`, `run_supervisor_chain.sh`, `run_redteam_gate.sh`, `run_release_audit.sh`, `sanitize_sbom.sh`) | Sibling checkouts under `~/projects/{spanskikh,sandbox-init,abstract-ops,interview-ops,hostel-ops}`, Python `>= 3.12` `.venv` per repo (`pip install -e ".[dev]"`), `cyclonedx-py` (installed with `[dev]` in product repos for SBOM generation). | `PAGER=cat GIT_PAGER=cat GH_PAGER=cat`; optional `AUDIT_DB_PATH`, `PYTHON_BIN`. |
+| **Live Two-Node Cluster** (`run_integration.sh`, `@pytest.mark.integration`, `--live`) | Local `Ollama` daemon (`127.0.0.1:11434`) with `qwen2.5-coder:7b` (`~5.07 GiB`) and `nomic-embed-text`; `PostgreSQL` with `pgvector` + `btree_gist` reachable via SSH tunnel (`127.0.0.1:15432`). | `OLLAMA_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default `qwen2.5-coder:7b`), `POSTGRES_DSN` in repo `.env` (never committed). |
+| **Agentic SDLC & `CAPA-014` Audit** (`agy mcp list`, `spanskikh/scripts/run_isolated_audit.sh`) | Antigravity CLI (`agy` v1.5.13), `~/projects/{GEMINI.md,AGENTS.md}` symlinks to `spanskikh/GEMINI.md`; for isolated audits: dedicated OS user `auditor` with `sudo` access, `chmod 700` on developer `$HOME` and `~auditor`, and separate OAuth principal. | `~/.config/antigravity/settings.json` (HITL allow/deny), `~/.gemini/config/mcp_config.json` (FastMCP `stdio` registry). |
+
+### 5.4 Cluster Control-Plane & Governance Commands (`sandbox-init`)
 
 Run cluster-wide operational workflows from `~/projects/sandbox-init` using the local `.venv/bin/` toolchain and logged execution wrappers (`PAGER=cat`):
 
