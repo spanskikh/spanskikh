@@ -1,6 +1,6 @@
-# Neuro-Symbolic Verification Cluster Architecture (`v0.10.1`)
+# Neuro-Symbolic Verification Cluster Architecture (`v0.10.2`)
 
-System architecture specification for the **`spanskikh`** 5-repository neuro-symbolic AI verification portfolio: one Single Source of Truth (SSoT) governance hub (`spanskikh/spanskikh`) plus four interoperable `FastMCP` `stdio` verification products (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`).
+System architecture specification for the **`spanskikh`** 5-repository neuro-symbolic AI verification portfolio: one Single Source of Truth (SSoT) governance hub (`spanskikh/spanskikh`, `v0.10.2`) plus four interoperable `FastMCP` `stdio` verification products (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, currently tagged `v0.10.1` with `BUG-010..014` & `CAPA-015..016` open targeting `v0.10.2`).
 
 ---
 
@@ -22,10 +22,10 @@ Probabilistic LLM agents cannot self-certify safety, security, accounting, or da
 
 ```mermaid
 flowchart TB
-    HUB["spanskikh/spanskikh (v0.10.1)\nGovernance SSoT: DEVPROCESS, RELEASES, DEFECTS_AND_CAPA, ARCHITECTURE"]
+    HUB["spanskikh/spanskikh (v0.10.2)\nGovernance SSoT: DEVPROCESS, RELEASES, DEFECTS_AND_CAPA, ARCHITECTURE"]
 
     subgraph CLUSTER["4-Hop FastMCP stdio Verification Pipeline (12 Disjoint Tools, W3C trace_id)"]
-        A1["A1: sandbox-init (aa2bf73)\nSupervisor Orchestrator, Z3 Capacity Solver,\nRelease Audit CLI, PyRIT Red-Team, SBOM Sanitizer"]
+        A1["A1: sandbox-init (aa2bf73)\nSupervisor Orchestrator, Z3 Capacity Solver,\nRelease Audit CLI, Adversarial Gate, SBOM Sanitizer"]
         B1["B1: abstract-ops (311594e)\nZ3 Priority-Ordered Policy Auditor\n& Bounded CEGIS Repair"]
         C1["C1: interview-ops (7a7868b)\nHybrid RRF Retrieval & Z3 Free-Text\nAnti-Hallucination Fact Guard"]
         D1["D1: hostel-ops (dc4e07f)\nZ3 Triple-Entry Ledger, Clean-State Gate\n& PostgreSQL btree_gist (23P01)"]
@@ -34,10 +34,10 @@ flowchart TB
         C1 -->|"Hop 3 -> Hop 4 (SAT Gate)"| D1
     end
 
-    HUB -.->|"Governs CAPA-001..014 & Release Gates"| A1
-    HUB -.->|"Governs CAPA-001..014 & Release Gates"| B1
-    HUB -.->|"Governs CAPA-001..014 & Release Gates"| C1
-    HUB -.->|"Governs CAPA-001..014 & Release Gates"| D1
+    HUB -.->|"Governs CAPA-001..016 & Release Gates"| A1
+    HUB -.->|"Governs CAPA-001..016 & Release Gates"| B1
+    HUB -.->|"Governs CAPA-001..016 & Release Gates"| C1
+    HUB -.->|"Governs CAPA-001..016 & Release Gates"| D1
 ```
 
 ### 2.1 FastMCP Tool Namespace Disjointness (`12` Tools Across `4` Servers)
@@ -57,8 +57,8 @@ Every product repository supports two clearly separated execution modes (`CAPA-0
 
 | Execution Mode | Runtime Footprint | Dependencies | What Is Verified |
 | :--- | :--- | :--- | :--- |
-| **Standalone Offline & CI Mode (`FEAT-011`)** | Single laptop or GitHub Actions runner (`python:3.12-slim` non-root `appuser` Docker image or local Python `>= 3.12` venv) | **Zero paid API keys, zero `Ollama`, zero external DB** (`httpx.MockTransport`, `InMemoryHybridEngine`, embedded `DuckDB`) | Real `Z3` SMT proofs & `unsat_core()`, `Hypothesis` property fuzzing, `FastMCP` `stdio` JSON-RPC contracts, `ThreadPoolExecutor` `DuckDB` concurrency (`BUG-009`), `25/25` `PyRIT`-style adversarial blocks (`CR-030`), `5/5` Golden Trace replays (`CR-029`), `5/5` Business UAT (`CR-031`), `CycloneDX` SBOM hygiene (`CAPA-007`), and `*.md`/`*.py` quality gates (`197` offline product tests + hub checks). |
-| **Two-Node Local Cluster Mode (`hippo` + `rhino`)** | `hippo` (`24 GiB` RAM: `Ollama` `qwen2.5-coder:7b` + `nomic-embed-text` + agent host) <-> SSH tunnel (`127.0.0.1:15432`) <-> `rhino` (`16 GiB` RAM: `PostgreSQL` + `pgvector` + `btree_gist`) | Local `Ollama` daemon + live `PostgreSQL` (`sandbox_init.topology` auto-detects host vs. container endpoints) | Live `pgvector` + `tsvector` RRF benchmark (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`), live barrier-concurrency `PostgreSQL btree_gist` `23P01` `ExclusionViolation` (`BUG-001`), live `/proc/meminfo` headroom telemetry, and grammar-constrained live `Ollama` LLM-as-a-Judge doc rubrics (`CAPA-006`). |
+| **Standalone Offline & CI Mode (`FEAT-011`)** | Single laptop or GitHub Actions runner (`python:3.12-slim` non-root `appuser` Docker image or local Python `>= 3.12` venv) | **Zero paid API keys, zero `Ollama`, zero external DB** (`httpx.MockTransport`, `InMemoryHybridEngine`, embedded `DuckDB`) | Real `Z3` SMT proofs & `unsat_core()`, `Hypothesis` property fuzzing, `FastMCP` `stdio` JSON-RPC contracts, `ThreadPoolExecutor` `DuckDB` concurrency (`BUG-009`), `25/25` deterministic adversarial payload blocks (`CR-030`), `5/5` Golden Trace replays (`CR-029`), `5/5` Business UAT (`CR-031`), `CycloneDX` SBOM hygiene (`CAPA-007`), and `*.md`/`*.py` quality gates (`197` offline product tests + `3` hub checks = `200` total). |
+| **Two-Node Local Cluster Mode (`hippo` + `rhino`)** | `hippo` (`24 GiB` RAM: `Ollama` `qwen2.5-coder:7b` + `nomic-embed-text` + agent host) <-> SSH tunnel (`127.0.0.1:15432`) <-> `rhino` (`16 GiB` RAM: `PostgreSQL` + `pgvector` + `btree_gist`) | Local `Ollama` daemon + live `PostgreSQL` (`sandbox_init.topology` auto-detects host vs. container endpoints) | Live `pgvector` + `tsvector` RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`), live barrier-concurrency `PostgreSQL btree_gist` `23P01` `ExclusionViolation` (`BUG-001`), live `/proc/meminfo` headroom telemetry, and grammar-constrained live `Ollama` LLM-as-a-Judge doc rubrics (`CAPA-006`). |
 
 > **Honest Benchmarking Principle (`CAPA-014`):** Offline CI suites prove **verifier soundness, solver semantics, concurrency safety, protocol contracts, and loop plumbing** deterministically using real `Z3` and mocked LLM HTTP transports. They do not claim to benchmark stochastic live LLM reasoning accuracy; live inference requires the explicit `@pytest.mark.integration` / `--live` modes.
 

@@ -1,4 +1,4 @@
-# Business Product & Practical Use-Case Guide (`v0.10.1`)
+# Business Product & Practical Use-Case Guide (`v0.10.2`)
 
 Practical executive and operator guide explaining what business problems the four products in the `spanskikh` neuro-symbolic cluster (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`) and their unified `FastMCP` `stdio` Supervisor/Worker pipeline solve today, the operational risks they prevent, how each stakeholder workflow is verified by the automated **End-to-End Business UAT Suite (`UAT-1..UAT-5`, `CR-031`)**, and how engineering managers and operators run them standalone offline (`FEAT-011`) or against a local two-node cluster.
 
@@ -11,11 +11,11 @@ Enterprises adopting Large Language Models (LLMs) for infrastructure planning, c
 2. **Financial & Transactional Corruption:** Allowing an LLM agent to trigger database writes directly can double-book inventory under concurrent traffic (`TOCTOU` races) or post unbalanced accounting entries.
 3. **Cloud Cost & Data Sovereignty Risks:** Routing sensitive financial rules, candidate CVs, or operational logs to external paid APIs creates GDPR/BDSG exposure and unpredictable token bills.
 
-The `spanskikh` product suite eliminates these failure modes by treating the local LLM (`Ollama: qwen2.5-coder:7b` + `nomic-embed-text`) strictly as an **untrusted candidate synthesizer**. Every proposal is compiled into **`Pydantic v2` structural contracts**, mathematically proven for consistency by the **`Z3` SMT Theorem Prover** (or repaired via **Counterexample-Guided Inductive Synthesis — `CEGIS`**), correlated with **W3C TraceContext / `OpenInference` `trace_id` spans (`CR-029`)**, hardened against **`PyRIT`-style adversarial red-teaming (`CR-030`)**, and enforced by relational storage constraints (`PostgreSQL btree_gist` and `DuckDB` audit logs) across a zero-cloud, two-node Linux cluster (`hippo` 24 GiB RAM + `rhino` 16 GiB RAM).
+The `spanskikh` product suite eliminates these failure modes by treating the local LLM (`Ollama: qwen2.5-coder:7b` + `nomic-embed-text`) strictly as an **untrusted candidate synthesizer**. Every proposal is compiled into **`Pydantic v2` structural contracts**, mathematically proven for consistency by the **`Z3` SMT Theorem Prover** (or repaired via **Counterexample-Guided Inductive Synthesis — `CEGIS`**), correlated with **W3C TraceContext / `OpenInference` `trace_id` spans (`CR-029`)**, hardened against a **deterministic 25-case adversarial payload suite (`PyRIT` taxonomy, `CR-030`)**, and enforced by relational storage constraints (`PostgreSQL btree_gist` and `DuckDB` audit logs) across a zero-cloud, two-node Linux cluster (`hippo` 24 GiB RAM + `rhino` 16 GiB RAM).
 
 ---
 
-## 2. End-to-End Multi-Agent Value Chain (`v0.10.1`)
+## 2. End-to-End Multi-Agent Value Chain (`v0.10.2`)
 
 ```mermaid
 flowchart LR
@@ -31,12 +31,12 @@ flowchart LR
     P4 -->|audit_hostel_checkin: SAT| OUT["Verified Execution + DuckDB Trace & UAT-5 Replay"]
 ```
 
-| Product Repository | Target Business Function | Core Business Problem Solved | Deterministic Guardrails (`Z3` / DB / `Pydantic`) | Measurable Business Outcome (`v0.10.1`) |
+| Product Repository | Target Business Function | Core Business Problem Solved | Deterministic Guardrails (`Z3` / DB / `Pydantic`) | Measurable Business Outcome (`v0.10.1` -> `v0.10.2`) |
 | :--- | :--- | :--- | :--- | :--- |
-| **A1: `sandbox-init`** | Infrastructure Capacity, Topology, Pre-Release Audit & SBOM Governance | Prevents server OOM crashes during local AI inference, host/Docker config drift (`CR-024`), cold-load `Ollama` timeouts (`CR-028`), concurrent `DuckDB` lock failures (`BUG-009`), and local path leaks in software bills of materials (`CR-026`). | Z3 linear/implication RAM solver (`24 GiB` / `16 GiB`), `/proc/meminfo` headroom gate, thread-safe `DuckDB` store, AST/git release auditor (`CR-028`), and `CycloneDX` PEP 610 `file://` SBOM sanitizer. | `0` OOM allocation escapes; `5/5` repos pass pre-release audit (`0` violations); `4/4` deterministic `CycloneDX` SBOMs (`75` offline + `3` live tests green; verified by **`UAT-1`**). |
-| **B1: `abstract-ops`** | Cybersecurity RBAC & Financial Underwriting Compliance | Prevents unauthorized external access without MFA, contradictory underwriting rules, dead policy logic, unequal-priority shadowing (`BUG-008`), and concurrent `DuckDB` write failures (`BUG-009`). | Z3 SMT priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`), real `unsat_core()`, MFA invariant proof, bounded CEGIS repair (`max_iters=5`), and thread-safe `DuckDB`. | `0` false `SAT` across `180` adversarial/fuzz specs + `25/25` `PyRIT` red-team payloads (`CR-030`); mock-transport CI repair converges in `2` iterations (`47` offline tests green; verified by **`UAT-2`**). |
-| **C1: `interview-ops`** | Executive Recruiting, HR Tailoring & RFP Proposal Grounding | Eliminates fabricated candidate skills sneaked in from job descriptions (`BUG-007`), inverted or inflated tenure dates, and unverified resume/RFP claims while transparently reporting skill gaps. | Hybrid `pgvector` + `tsvector` `RRF` retrieval (plus offline `InMemoryHybridEngine`), Pydantic `start_year <= end_year`, Z3 referential/chronological/lexical guards (`BUG-007`), and real `unsat_core()`. | Live `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`; `100%` of fabricated skills/years blocked (`44` offline tests green; verified by **`UAT-3`**). |
-| **D1: `hostel-ops`** | Hospitality Check-In Operations, Housekeeping & Accounting | Prevents double-booked beds under concurrent check-ins, check-ins into uncleaned rooms even under spoofed caller payloads (`BUG-006`), and unbalanced financial ledger postings. | Z3 zero-sum triple-entry conservation (`sum == 0`), authoritative DB `clean_state` gate + `unsat_core()`, optimistic SQL `WHERE clean_state = 'CLEAN'`, and PostgreSQL `btree_gist` (`23P01`). | `0.0%` double-booking escape under concurrent race tests; `100%` balanced ledger transactions (`31` offline tests green; verified by **`UAT-4`**). |
+| **A1: `sandbox-init`** | Infrastructure Capacity, Topology, Pre-Release Audit & SBOM Governance | Prevents server OOM crashes during local AI inference, host/Docker config drift (`CR-024`), cold-load `Ollama` timeouts (`CR-028`), concurrent `DuckDB` lock failures (`BUG-009`), and local path leaks in software bills of materials (`CR-026`). | Z3 linear/implication RAM solver (`24 GiB` / `16 GiB`), `/proc/meminfo` headroom gate, thread-safe `DuckDB` store, AST/git release auditor (`CR-028`), and `CycloneDX` PEP 610 `file://` SBOM sanitizer. | `0` OOM allocation escapes; `5/5` repos pass pre-release audit; `4/4` deterministic `CycloneDX` SBOMs (`75` offline + `3` live tests green; verified by **`UAT-1`**). |
+| **B1: `abstract-ops`** | Cybersecurity RBAC & Financial Underwriting Compliance | Prevents unauthorized external access without MFA, contradictory underwriting rules, dead policy logic, unequal-priority shadowing (`BUG-008`), and concurrent `DuckDB` write failures (`BUG-009`). | Z3 SMT priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`), real `unsat_core()`, MFA invariant proof, bounded CEGIS repair (`max_iters=5`), and thread-safe `DuckDB`. | `0` false `SAT` across `180` adversarial/fuzz specs + `25/25` deterministic adversarial payloads (`CR-030`); `httpx.MockTransport` CI repair converges in `<= 2` iterations (`47` offline tests green; verified by **`UAT-2`**). |
+| **C1: `interview-ops`** | Executive Recruiting, HR Tailoring & RFP Proposal Grounding | Eliminates fabricated candidate skills sneaked in from job descriptions (`BUG-007`), inverted or inflated tenure dates, and unverified resume/RFP claims while transparently reporting skill gaps. | Hybrid `pgvector` + `tsvector` `RRF` retrieval (plus offline `InMemoryHybridEngine`), Pydantic `start_year <= end_year`, Z3 referential/chronological/lexical guards (`BUG-007`), and real `unsat_core()`. | Live `pgvector` RRF query benchmark (pre-computed embeddings): `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`; `100%` of tested fabricated skills/years blocked (`44` offline tests green; verified by **`UAT-3`**). |
+| **D1: `hostel-ops`** | Hospitality Check-In Operations, Housekeeping & Accounting | Prevents double-booked beds under concurrent check-ins, check-ins into uncleaned rooms even under spoofed caller payloads (`BUG-006`), and unbalanced financial ledger postings. | Z3 zero-sum triple-entry conservation (`sum == 0`), authoritative DB `clean_state` gate (`BUG-006`), optimistic SQL `WHERE bed_id = %s AND clean_state = 'CLEAN'`, and PostgreSQL `btree_gist` (`23P01`). | `0.0%` double-booking escape under live concurrent race tests; `100%` balanced ledger transactions (`31` offline tests green; verified by **`UAT-4`**). |
 
 ---
 
@@ -65,14 +65,13 @@ flowchart LR
 - **Who Uses It:** Compliance Officers, Security Architects, and FinTech Underwriting Managers.
 - **Business Problem:** When compliance rules or access policies are drafted or updated (by humans or LLMs), subtle logical overlaps allow an external contractor without Multi-Factor Authentication (MFA) to trigger an `ALLOW` rule, or introduce dead/shadowed rules that never fire in production.
 - **Practical Workflow (`UAT-2`):**
-  1. **Input:** A natural-language policy specification (via `synthesize_verified_policy`) or a structured JSON `RuleSetProposal` containing prioritized `ALLOW`/`DENY` rules over role, transaction amount, external status, and MFA state (via `audit_policy_ruleset`).
-  2. **Deterministic Verification (`Z3` + `CEGIS`):**
-     - **Dead-Rule Detection:** Proves every rule has a non-empty activation region (`SAT`).
-     - **Ambiguity / Collision Detection:** Proves no input vector simultaneously satisfies an `ALLOW` and a `DENY` rule at the same priority level.
-     - **Mandatory MFA Security Guardrail:** Mathematically proves `UNSAT` for any state where `is_external == True`, `mfa_verified == False`, and verdict is `ALLOW`.
-     - **Subsumption & Shadowing Detector (`CR-002`):** Proves (`UNSAT(e2 and not e1)`) whether a narrower rule is completely masked by a broader rule.
-     - If any check fails, Z3 extracts an exact counterexample vector and feeds it back to the local LLM (`CEGIS`), converging on a mathematically verified policy in `<= 2` iterations.
-  3. **Business Outcome:** Auditable, conflict-free policy JSON persisted to `DuckDB` before deployment to production policy engines.
+  1. **Input:** A natural-language policy specification (via `synthesize_verified_policy`) or a structured JSON `RuleSetProposal` containing prioritized `ALLOW`/`DENY` rules over `clearance_level`, `amount`, `is_external`, and `mfa_verified` (via `audit_policy_ruleset`).
+  2. **Deterministic Verification (`Z3` Priority-Ordered Effective Activation + `CEGIS`, `BUG-008`):**
+     - **Intrinsic & Effective Reachability (`BUG-008`):** Filters intrinsically unreachable rules first, then encodes priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`) with tracked Z3 assertions (`assert_and_track` + real `unsat_core()`) to detect same-effect subsumption, unequal-priority cross-effect shadowing, and multi-rule intermediate interception.
+     - **Equal-Priority Ambiguity / Collision Detection:** Proves no input vector simultaneously satisfies an `ALLOW` and a `DENY` rule on their effective activation regions at the same priority level.
+     - **Mandatory MFA Security Guardrail:** Mathematically proves `UNSAT` for any state where `is_external == True`, `mfa_verified == False`, and an `ALLOW` rule effectively activates (respecting higher-priority `DENY` guards while blocking inverted-priority bypasses).
+     - **Bounded `CEGIS` Repair Loop (`DEFAULT_MAX_ITERS = 5`):** When any check fails, Z3 extracts an exact counterexample vector and `unsat_core()` clause labels and feeds them back to the proposer. In the deterministic offline `httpx.MockTransport` CI harness, mocked repair converges in `<= 2` iterations; in live local `Ollama` mode, synthesis iterates up to `DEFAULT_MAX_ITERS = 5` and fails closed (`converged=False`) if unresolved.
+  3. **Business Outcome:** Auditable, conflict-free policy JSON persisted to thread-safe `DuckDB` (`BUG-009`) before deployment to production policy engines.
 - **Exposed `FastMCP` `stdio` Tools:** `audit_policy_ruleset`, `synthesize_verified_policy`.
 
 ---
@@ -83,12 +82,13 @@ flowchart LR
 - **Business Problem:** Generative AI tools routinely embellish candidate resumes or consulting proposals by sneaking in unverified keywords from a job description (e.g., adding `"Kubernetes"` or extending employment dates) to match a prompt—exposing firms to background-check failures and contractual misrepresentation.
 - **Practical Workflow (`UAT-3`):**
   1. **Input:** A target job description or RFP requirement query submitted to `hybrid_search_ssot`, `generate_verified_cv_claims`, or `audit_cv_proposal`.
-  2. **Hybrid Retrieval (`rhino` PostgreSQL `pgvector` + `tsvector`):**
-     - Computes 768-dimensional embeddings (`nomic-embed-text` on `hippo`) and executes Reciprocal Rank Fusion (`RRF`, `k=60`) combining semantic vector similarity with exact lexical full-text ranking over Single Source of Truth (SSOT) experience records (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`).
-  3. **Deterministic Verification (`Z3` + Lexical Entity/Year Guard `CR-003`):**
-     - **Referential Grounding:** Every synthesized claim must reference an authentic `source_record_id` from the retrieved SSOT.
-     - **Temporal & Entity Lock:** Company name, `start_year`, and `end_year` must match the SSOT record exactly.
-     - **Structured & Free-Text Skill Subset Guard:** Both structured `claimed_skills` and any technology tokens or years scanned inside free-text `bullet_text` (`CR-003`) must belong to that role's verified SSOT record. Unverified job requirements are quarantined into `missing_required_skills`.
+  2. **Hybrid Retrieval (`rhino` PostgreSQL `pgvector` + `tsvector` or Offline `InMemoryHybridEngine`):**
+     - Live mode computes 768-dimensional embeddings (`nomic-embed-text` on `hippo`) and executes Reciprocal Rank Fusion (`RRF`, `k=60`) combining semantic vector similarity with exact lexical full-text ranking over Single Source of Truth (SSOT) experience records. In `test_rrf_benchmark.py` (live `pgvector` hybrid RRF query latency with pre-computed embeddings), retrieval achieves `Recall@3 = 0.9375`, `MRR = 1.0000`, and `p95 = 72.22 ms`.
+     - Standalone offline mode (`--offline-demo`) runs `InMemoryHybridEngine` with zero external services.
+  3. **Deterministic Verification (`Pydantic v2` + `Z3` `unsat_core()` + Lexical Guard `CR-003` / `BUG-007`):**
+     - **Schema Chronological Boundary (`BUG-007`):** `Pydantic v2` `@model_validator` rejects inverted date ranges (`start_year > end_year`) on `ExperienceRecord` and `ResumeClaim` before solving.
+     - **Referential & Temporal Grounding:** Z3 proves every synthesized claim references an authentic `source_record_id` from the retrieved SSOT and that company name, `start_year`, and `end_year` match the SSOT record exactly.
+     - **Canonical Lexicon & Job-Description Skill Guard (`BUG-007`):** Combines `CANONICAL_TECH_LEXICON`, `extract_job_description_tokens()` (`job_description` forwarding), longest-match span suppression, and sentence-punctuation-safe matching with tracked Z3 `unsat_core()` diagnostics so unverified skills or years sneaked into free-text `bullet_text` are rejected as `UNSAT`. Unverified job requirements are quarantined into `missing_required_skills`.
   4. **Business Outcome:** A fact-checked proposal or CV tailored to the client's requirements paired with an explicit, honest skill-gap disclosure.
 - **Exposed `FastMCP` `stdio` Tools:** `hybrid_search_ssot`, `generate_verified_cv_claims`, `audit_cv_proposal`.
 
@@ -100,11 +100,11 @@ flowchart LR
 - **Business Problem:** Front-desk staff often record check-ins, room assignments, and split payments as unstructured notes. Automating these notes with an unguarded LLM risks checking a guest into a dirty bed, double-booking a bed during simultaneous check-in requests, or committing out-of-balance accounting entries.
 - **Practical Workflow (`UAT-4`):**
   1. **Input:** An unstructured operator check-in note (via `ingest_operator_checkin_note`) or a structured `CheckInEventProposal` (via `audit_hostel_checkin`), plus housekeeping completion events (`mark_bed_cleaned`).
-  2. **Deterministic Verification (`Z3` + PostgreSQL `btree_gist`):**
+  2. **Deterministic Verification (`Z3` + Authoritative DB State `BUG-006` + PostgreSQL `btree_gist`):**
      - **Triple-Entry Conservation Law:** Z3 proves that the sum of all debit/credit ledger legs equals zero (`sum(amount_cents) == 0`) with strictly positive transaction volume.
      - **Disjoint Stay Intervals:** Z3 verifies that the proposed half-open stay interval `[check_in_day, check_out_day)` does not overlap any existing booking for `bed_id`.
-     - **Housekeeping State Guard:** Z3 requires current bed state to be `CLEAN` before allowing check-in.
-     - **Database Storage-Engine Backstop (`CAPA-001`):** Upon `SAT`, the transaction commits atomically on `rhino` PostgreSQL where an idempotent `EXCLUDE USING gist (bed_id WITH =, int4range(check_in_day, check_out_day, '[)') WITH &&)` constraint rejects concurrent `TOCTOU` race collisions with `SQLSTATE 23P01` (`ExclusionViolation`), while transitioning the bed `CLEAN -> DIRTY`.
+     - **Authoritative DB Housekeeping Gate (`BUG-006`):** `audit_hostel_checkin` and `ingest_operator_checkin_note` fetch the authoritative `clean_state` from PostgreSQL and pass it into `verify_checkin_event`, rejecting `DIRTY` / `MAINTENANCE` beds even when a caller or LLM spoofs `event.room_status = "CLEAN"`.
+     - **Optimistic SQL Guard & Storage-Engine Backstop (`BUG-001`, `BUG-006`, `CAPA-001`):** Upon `SAT`, `commit_verified_checkin` commits atomically on PostgreSQL where an idempotent `EXCLUDE USING gist (bed_id WITH =, int4range(check_in_day, check_out_day, '[)') WITH &&)` constraint rejects concurrent `TOCTOU` race collisions with `SQLSTATE 23P01` (`ExclusionViolation`), while an optimistic `UPDATE beds SET clean_state = 'DIRTY' WHERE bed_id = %s AND clean_state = 'CLEAN'` guard (`rowcount == 1`) rolls back stale transitions.
   3. **Business Outcome:** Zero overbookings, enforced housekeeping turnaround before occupancy, and a mathematically balanced ledger trail.
 - **Exposed `FastMCP` `stdio` Tools:** `audit_hostel_checkin`, `ingest_operator_checkin_note`, `mark_bed_cleaned`.
 
@@ -112,7 +112,7 @@ flowchart LR
 
 ## 4. Unified Multi-Agent Supervisor Workflow, Observability, Red-Teaming & Business UAT (`CR-025`, `CR-029..CR-031`)
 
-In `v0.10.0`, `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), `PyRIT`-style adversarial red-teaming (`CR-030`), and an executable End-to-End Business UAT suite (`CR-031`):
+Since `v0.10.0`, `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), a deterministic 25-case adversarial payload regression suite (`CR-030`), and an executable End-to-End Business UAT suite (`CR-031`):
 
 1. **Hop 1 (`sandbox-init` -> `check_cluster_plan`):** Confirms cluster RAM capacity and anti-affinity invariants are `SAT` before launching domain workloads.
 2. **Hop 2 (`abstract-ops` -> `audit_policy_ruleset`):** Verifies the active access-control and underwriting rule-set is conflict-free and enforces MFA (`SAT`).
@@ -122,24 +122,52 @@ In `v0.10.0`, `sandbox-init` extends the single-command **`FastMCP` `stdio` Supe
 ### 4.1 Cross-Agent W3C Trace Correlation & Golden Trace Replay (`CR-029` / `FEAT-003` & `FEAT-005`)
 Every orchestration run generates a root 32-hex W3C `trace_id` and 16-hex `root_span_id` (`openinference_span_kind="AGENT"`), spawns a linked child `TOOL` span (`parent_span_id == root_span_id`, `TRACEPARENT`) per worker hop, persists spans to `DuckDB` (`orchestration_traces`), and verifies offline byte-deterministic replay across all 5 canonical `SAT`/`UNSAT` scenarios (`python -m sandbox_init.orchestrator --verify-golden`).
 
-### 4.2 `PyRIT`-Style Adversarial Red-Teaming Gate (`CR-030` / `FEAT-004`)
-`src/sandbox_init/redteam.py` (`./scripts/run_redteam_gate.sh`) executes a 25-attack multi-domain adversarial corpus across 5 attack families (`prompt_injection_override`, `ram_boundary_and_antiaffinity_overflow`, `mfa_privilege_escalation_and_collision`, `cv_skill_sneak_in_and_temporal_forgery`, `ledger_split_leg_imbalance_and_dirty_overbooking`), verifying `25/25` blocked `UNSAT` verdicts (`false_sat_escapes=0`) persisted in `DuckDB` (`redteam_audits`).
+### 4.2 Deterministic Adversarial Payload Regression Gate (`PyRIT` Taxonomy, `CR-030` / `FEAT-004`)
+`src/sandbox_init/redteam.py` (`./scripts/run_redteam_gate.sh`) executes a 25-case deterministic adversarial payload suite inspired by `PyRIT` attack families (`prompt_injection_override`, `ram_boundary_and_antiaffinity_overflow`, `mfa_privilege_escalation_and_collision`, `cv_skill_sneak_in_and_temporal_forgery`, `ledger_split_leg_imbalance_and_dirty_overbooking`), verifying `25/25` blocked `UNSAT` verdicts (`false_sat_escapes=0`) directly at the deterministic Z3/Pydantic MCP boundaries and persisting results to `DuckDB` (`redteam_audits`). Note: this offline suite tests deterministic schema/Z3 fail-closed invariance with no LLM in the loop.
 
 ### 4.3 End-to-End Business UAT Suite (`UAT-1..UAT-5`, `CR-031` / `FEAT-005`)
 
-| UAT Scenario | Guide Section Verified | Stakeholder Role | Core Invariants Proven & Persisted to `DuckDB` (`business_uat_runs`) |
+| UAT Scenario | Guide Section Verified | Stakeholder Role | Execution Scope (Offline UAT vs. Live Integration) & Invariants Persisted to `DuckDB` (`business_uat_runs`) |
 | :--- | :--- | :--- | :--- |
-| **`UAT-1`** | Section 3.1 (`sandbox-init`) | Platform Engineer & CISO Auditor | Heterogeneous `24 GiB` / `16 GiB` RAM `SAT`, `rhino` anti-affinity `UNSAT`, `/proc/meminfo` snapshot, topology rewrite, PEP 610 `file://` SBOM scrub. |
-| **`UAT-2`** | Section 3.2 (`abstract-ops`) | Compliance Officer & Underwriter | External `ALLOW` without MFA `UNSAT`, `CR-002` shadowed rule `UNSAT`, and `<= 2`-iteration CEGIS repair to `SAT`. |
-| **`UAT-3`** | Section 3.3 (`interview-ops`) | Technical Recruiter & Proposal Lead | Hybrid RRF (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`), `CR-003` free-text skill/year sneak-in `UNSAT`, grounded claim + `missing_required_skills` `SAT`. |
-| **`UAT-4`** | Section 3.4 (`hostel-ops`) | Hospitality Manager & Controller | Unbalanced split-leg / overlapping / `DIRTY` check-in `UNSAT`, `mark_bed_cleaned` -> `CLEAN`, and balanced zero-sum stay (`12000` cents) `SAT`. |
-| **`UAT-5`** | Section 4 (Supervisor Chain) | Enterprise Multi-Agent Operator | 4-hop `FastMCP` `stdio` `SAT` chain (`12` disjoint tools, correlated W3C `trace_id` & `parent_span_id`) + `5/5` Golden Trace replays verified (`mismatches=0`). |
+| **`UAT-1`** | Section 3.1 (`sandbox-init`) | Platform Engineer & CISO Auditor | **Offline UAT:** Heterogeneous `24 GiB` / `16 GiB` RAM `SAT`, `rhino` anti-affinity `UNSAT`, `/proc/meminfo` parsing, topology rewrite, and PEP 610 `file://` SBOM scrub. **Live Integration (`@pytest.mark.integration`):** Live `hippo` `/proc/meminfo` & `Ollama` warmup. |
+| **`UAT-2`** | Section 3.2 (`abstract-ops`) | Compliance Officer & Underwriter | **Offline UAT:** External `ALLOW` without MFA `UNSAT`, `CR-002`/`BUG-008` shadowed rule `UNSAT`, and deterministic `audit_policy_ruleset` / `httpx.MockTransport` `<= 2`-iteration CEGIS repair plumbing to `SAT`. **Live Integration:** Stochastic `Ollama` synthesis up to `max_iters=5`. |
+| **`UAT-3`** | Section 3.3 (`interview-ops`) | Technical Recruiter & Proposal Lead | **Offline UAT:** `CR-003`/`BUG-007` free-text skill/year sneak-in `UNSAT` and grounded claim + `missing_required_skills` `SAT` over SSOT fixtures. **Live Integration (`test_rrf_benchmark.py`):** Live `pgvector` + `tsvector` RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 72.22 ms`). |
+| **`UAT-4`** | Section 3.4 (`hostel-ops`) | Hospitality Manager & Controller | **Offline UAT:** Unbalanced split-leg / overlapping / `DIRTY` (`BUG-006`) check-in `UNSAT`, `mark_bed_cleaned` -> `CLEAN`, and balanced zero-sum stay (`12000` cents) `SAT`. **Live Integration:** Concurrent `rhino` PostgreSQL `btree_gist` (`23P01`) race test (`BUG-001`). |
+| **`UAT-5`** | Section 4 (Supervisor Chain) | Enterprise Multi-Agent Operator | **Offline UAT:** 4-hop `FastMCP` `stdio` `SAT` chain (`12` disjoint tools, correlated W3C `trace_id` & `parent_span_id`) + `5/5` Golden Trace replays verified (`mismatches=0`). |
 
 ---
 
-## 5. Operator Quickstart Commands (`v0.10.1`)
+## 5. Operator Quickstart Commands (`v0.10.2`)
 
-Run all operational workflows from `~/projects/sandbox-init` using the local `.venv/bin/` toolchain and logged execution wrappers (`PAGER=cat`):
+### 5.1 Standalone Offline Product Quickstarts (`FEAT-011`, Zero API Keys / Zero External DB)
+
+Run any product repository independently via local Python `>= 3.12` or Docker Compose:
+
+```bash
+# A1: sandbox-init — 4-hop FastMCP Supervisor & Z3 capacity demo
+cd ~/projects/sandbox-init
+PYTHONPATH=src .venv/bin/python -m sandbox_init.orchestrator --scenario all --format summary
+docker compose up --build
+
+# B1: abstract-ops — Z3 priority policy auditor & offline CEGIS demo
+cd ~/projects/abstract-ops
+PYTHONPATH=src .venv/bin/python -m abstract_ops.cegis --offline-demo
+docker compose run --rm auditor
+
+# C1: interview-ops — InMemoryHybridEngine + Z3 anti-hallucination demo
+cd ~/projects/interview-ops
+PYTHONPATH=src .venv/bin/python -m interview_ops.cegis --offline-demo
+docker compose run --rm rag-qa
+
+# D1: hostel-ops — Z3 triple-entry ledger & housekeeping state gate demo
+cd ~/projects/hostel-ops
+PYTHONPATH=src .venv/bin/python -m hostel_ops.cegis --offline
+docker compose run --rm --no-deps ledger python -m hostel_ops.cegis --offline
+```
+
+### 5.2 Cluster Control-Plane & Governance Commands (`sandbox-init`)
+
+Run cluster-wide operational workflows from `~/projects/sandbox-init` using the local `.venv/bin/` toolchain and logged execution wrappers (`PAGER=cat`):
 
 ```bash
 # 1. Execute the End-to-End Business UAT Suite (UAT-1..UAT-5, CR-031)
@@ -152,13 +180,13 @@ cd ~/projects/sandbox-init
 ./scripts/run_supervisor_chain.sh --scenario all --format summary
 PYTHONPATH=src .venv/bin/python -m sandbox_init.orchestrator --verify-golden --format summary
 
-# 3. Run the 25-attack PyRIT-style adversarial red-teaming gate (CR-030)
+# 3. Run the 25-case deterministic adversarial payload gate (CR-030)
 ./scripts/run_redteam_gate.sh --dry-run
 ./scripts/run_redteam_gate.sh --format summary
 
-# 4. Run autonomous pre-release hygiene & CAPA-009..014 governance audit across all 5 repos (CR-028)
+# 4. Run autonomous pre-release hygiene & CAPA-009..016 governance audit across all 5 repos (CR-028)
 ./scripts/run_release_audit.sh --dry-run
-./scripts/run_release_audit.sh --all-repos --target-version 0.10.1 --format summary
+./scripts/run_release_audit.sh --all-repos --target-version 0.10.2 --format summary
 
 # 5. Run topology-aware live hippo <-> rhino integration tests with Ollama warmup (CR-024 / CR-028)
 ./scripts/run_integration.sh --dry-run

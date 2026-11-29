@@ -70,12 +70,14 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 - **Track A — Agentic SDLC (How We Build & Verify):**
   - `v0.9.0`: Workspace instruction anchor `~/projects/GEMINI.md` (+ `AGENTS.md` symlink), `agy` v1.5.13 (`FastMCP`-native) as primary agent (`Aider` deferred; `Ollama` restricted to domain/business features), and HITL Git gate enforced via `DEVPROCESS.md` and `~/.config/antigravity/settings.json`.
   - `v0.10.0`: Autonomous pre-release audit checks (Python string literals `<= 85` chars, path hygiene, SBOM drift, `RELEASES.md` sync) and minimal-counterexample drafting for `docs/DEFECTS_AND_CAPA.md`.
+  - `v0.10.1` / `v0.10.2`: Two-Phase Black-Box Audit Gate (`CAPA-014`), clean-slate PEP 517 / non-root Docker / CI parity (`CAPA-015`), and cross-repo doc sync & generic path-hygiene enforcement (`CAPA-016`).
   - `v1.0.0`: Frozen, auditable human-supervised agentic SDLC template.
 - **Track B — Product Agentic Architecture (What the Cluster Ships):**
   - `v0.9.0` (Last Feature Release): `CR-024` (topology-aware integration runner), `CR-025` (`FastMCP` Supervisor/Worker chain across all 4 dev repos), `CR-026` (shared `CycloneDX` PEP 610 `file://` sanitizer CLI).
-  - `v0.10.0` (Harden & Observability): Cross-agent `OpenTelemetry`/`OpenInference` `trace_id`, `PyRIT` adversarial red-teaming gates, and Golden Trace replay.
+  - `v0.10.0` (Harden & Observability): Cross-agent `OpenTelemetry`/`OpenInference` `trace_id`, deterministic adversarial payload regression gate (`CR-030`), and Golden Trace replay.
+  - `v0.10.1` / `v0.10.2` (Black-Box Remediation & Standalone Onboarding): `FEAT-011` standalone containers/offline demos and `BUG-006..014` formal verifier / concurrency / packaging fixes.
   - `v1.0.0` (Compliance Pack): Signed Release Evidence Bundle (`EU AI Act` Art. 9/12/14/15, `ISO/IEC 42001`, `ISO/IEC 24029`).
-  - `v1.X.X` (Domain Agents): Autonomous background agents inside the 4 domain apps after `v1.0.0` freeze.
+  - `v1.1.0+` (`v1.X.X` Domain Extensions): Post-`v1.0.0` domain extensions (e.g., `logistics-ops`) and autonomous background agents inside domain apps.
 
 ---
 

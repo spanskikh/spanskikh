@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -uo pipefail
+export PAGER=cat GIT_PAGER=cat GH_PAGER=cat
 
 if [ $# -lt 3 ] || [ "$2" != "--" ]; then
   echo "Usage: $0 <task_name> -- <command...>" >&2

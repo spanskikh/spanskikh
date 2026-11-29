@@ -21,6 +21,11 @@ SKIP_DIRS = frozenset(
 SCAN_SUFFIXES = frozenset({".md", ".py", ".toml", ".yml", ".yaml", ".sh"})
 CHANGELOG_HEADER_RE = re.compile(r"^## \[(\d+\.\d+\.\d+)\]", re.MULTILINE)
 LOCAL_LINK_RE = re.compile(r"\[[^\]]+\]\(([^)#]+)\)")
+FENCE_LINE_RE = re.compile(r"^\s*```", re.MULTILINE)
+CAPA_H2_RE = re.compile(r"^## CAPA-\d{3}\b", re.MULTILINE)
+CAPA_H3_RE = re.compile(r"^### (CAPA-\d{3}):", re.MULTILINE)
+FEAT_ROW_RE = re.compile(r"^\|\s*\*\*(FEAT-\d{3})\*\*\s*\|", re.MULTILINE)
+BUG_H3_RE = re.compile(r"^### (BUG-\d{3}):", re.MULTILINE)
 
 FORBIDDEN_PATTERNS = (
     re.compile(r"[\u0400-\u04FF]"),
@@ -47,7 +52,19 @@ def _iter_repo_files() -> list[Path]:
     return found
 
 
+def _iter_markdown_files() -> list[Path]:
+    return [path for path in _iter_repo_files() if path.suffix == ".md"]
+
+
+def _assert_contiguous_ids(prefix: str, found: set[str], expected_max: int) -> None:
+    expected = {f"{prefix}-{idx:03d}" for idx in range(1, expected_max + 1)}
+    missing = sorted(expected - found)
+    assert not missing, f"Missing {prefix} IDs in DEFECTS_AND_CAPA.md: {missing}"
+
+
 def test_tracked_markdown_and_code_hygiene() -> None:
+    staged_ci = ROOT / "docs/ci/ci.yml"
+    active_ci = ROOT / ".github/workflows/ci.yml"
     required_files = [
         ROOT / "README.md",
         ROOT / "DEVPROCESS.md",
@@ -58,13 +75,18 @@ def test_tracked_markdown_and_code_hygiene() -> None:
         ROOT / "docs/DEFECTS_AND_CAPA.md",
         ROOT / "docs/PRODUCT_GUIDE.md",
         ROOT / "pyproject.toml",
-        ROOT / "docs/ci/ci.yml",
+        staged_ci,
+        active_ci,
         ROOT / "scripts/run_logged.sh",
         ROOT / "tests/test_profile_quality.py",
         *sorted((ROOT / "docs/releases").glob("*.md")),
     ]
     for path in required_files:
         assert path.is_file(), f"Missing required file: {path}"
+
+    assert active_ci.read_text(encoding="utf-8") == staged_ci.read_text(
+        encoding="utf-8"
+    ), "Active .github/workflows/ci.yml drifted from docs/ci/ci.yml"
 
     scanned = _iter_repo_files()
     assert len(scanned) >= len(required_files)
@@ -79,30 +101,19 @@ def test_canonical_cluster_governance_invariants() -> None:
     for tok in ("PTY Paste", "1.5 KiB", "logs/", "CAPA-014", "Phase B"):
         assert tok in devp, f"DEVPROCESS.md missing token: {tok}"
 
+    run_logged = (ROOT / "scripts/run_logged.sh").read_text(encoding="utf-8")
+    for tok in ("PAGER=cat", "GIT_PAGER=cat", "GH_PAGER=cat"):
+        assert tok in run_logged, f"run_logged.sh missing {tok}"
+
     capa = (ROOT / "docs/DEFECTS_AND_CAPA.md").read_text(encoding="utf-8")
+    assert not CAPA_H2_RE.search(capa), "CAPA headings must use ### under Detailed Records"
+    _assert_contiguous_ids("CAPA", set(CAPA_H3_RE.findall(capa)), 16)
+    _assert_contiguous_ids("FEAT", set(FEAT_ROW_RE.findall(capa)), 11)
+    _assert_contiguous_ids("BUG", set(BUG_H3_RE.findall(capa)), 14)
     for tok in (
-        "BUG-001",
-        "BUG-005",
-        "BUG-006",
-        "BUG-007",
-        "BUG-008",
-        "BUG-009",
-        "CAPA-001",
-        "CAPA-002",
-        "CAPA-003",
-        "CAPA-004",
-        "CAPA-008",
-        "CAPA-009",
-        "CAPA-010",
-        "CAPA-011",
-        "CAPA-012",
-        "CAPA-014",
-        "FEAT-001",
-        "FEAT-005",
-        "FEAT-006",
-        "FEAT-008",
-        "FEAT-011",
         "RESOLVED / VERIFIED (`v0.10.1`)",
+        "OPEN (Target: v0.10.2)",
+        "Superseded / Reserved",
     ):
         assert tok in capa, f"DEFECTS_AND_CAPA.md missing {tok}"
 
@@ -115,9 +126,16 @@ def test_canonical_cluster_governance_invariants() -> None:
 
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     pkg_ver = str(pyproject["project"]["version"])
-    assert pkg_ver == "0.10.1"
+    assert pkg_ver == "0.10.2"
     assert f"## [{pkg_ver}]" in changelog
-    for doc_name in ("README.md", "RELEASES.md", "docs/ARCHITECTURE.md"):
+    for doc_name in (
+        "README.md",
+        "RELEASES.md",
+        "GEMINI.md",
+        "docs/ARCHITECTURE.md",
+        "docs/PRODUCT_GUIDE.md",
+        "docs/releases/v1.0.0-refine.md",
+    ):
         doc_text = (ROOT / doc_name).read_text(encoding="utf-8")
         assert f"v{pkg_ver}" in doc_text, f"{doc_name} missing v{pkg_ver}"
 
@@ -139,8 +157,8 @@ def test_canonical_cluster_governance_invariants() -> None:
 def test_readme_cluster_links_and_mermaid() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert readme.count("```mermaid") == 1
-    assert readme.count("```") % 2 == 0
     assert "flowchart TB" in readme
+    assert "spanskikh/spanskikh/actions/workflows/ci.yml/badge.svg" in readme
     for repo in CLUSTER_REPOS:
         assert f"https://github.com/spanskikh/{repo}" in readme
         assert (
@@ -152,13 +170,14 @@ def test_readme_cluster_links_and_mermaid() -> None:
             in readme
         )
 
-    for md_path in (
-        ROOT / "README.md",
-        ROOT / "RELEASES.md",
-        ROOT / "docs/ARCHITECTURE.md",
-        ROOT / "docs/PRODUCT_GUIDE.md",
-    ):
+    md_files = _iter_markdown_files()
+    assert len(md_files) >= 15
+    for md_path in md_files:
         text = md_path.read_text(encoding="utf-8")
+        fences = FENCE_LINE_RE.findall(text)
+        assert len(fences) % 2 == 0, (
+            f"Unbalanced code fences ({len(fences)}) in {md_path.relative_to(ROOT)}"
+        )
         for target in LOCAL_LINK_RE.findall(text):
             if target.startswith(("http://", "https://", "mailto:")):
                 continue

@@ -1,6 +1,6 @@
 [project]
 name = "spanskikh-profile"
-version = "0.10.1"
+version = "0.10.2"
 description = "Root GitHub Profile Showcase for the spanskikh Neuro-Symbolic Verification Cluster"
 requires-python = ">=3.12"
 dependencies = ["pydantic>=2.9.0"]

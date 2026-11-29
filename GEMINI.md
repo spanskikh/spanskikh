@@ -1,12 +1,12 @@
 # Workspace Agent Instructions (`~/projects/GEMINI.md`)
 
-Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`).
+Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`), aligned with the `v0.10.2` governance baseline (`197` offline product tests + `3` hub governance checks = `200` total).
 
 ## 1. Single Source of Truth (SSoT)
 - **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` as the authoritative SSoT before editing any repository.
 - **Canonical Governance Registry:**
   - Release roadmap & CR traceability: `~/projects/spanskikh/RELEASES.md`
-  - Defect log, preventive rules (`CAPA-001..012`) & feature backlog (`FEAT-XXX`): `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md`
+  - Defect log (`BUG-001..014`), preventive rules (`CAPA-001..016`) & feature backlog (`FEAT-001..011`): `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md`
   - Business product & operator workflows: `~/projects/spanskikh/docs/PRODUCT_GUIDE.md`
   - Retrospectives & refinement backlogs (`FEAT-XXX -> CR-XXX`): `~/projects/spanskikh/docs/releases/`
 - **Anti-Duplication (`CAPA-004` / `CAPA-005`):** Never duplicate `DEVPROCESS.md`, `RELEASES.md`, `docs/DEFECTS_AND_CAPA.md`, or `docs/releases/*` inside the 4 dev repos (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`).
@@ -19,7 +19,8 @@ Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verificatio
   - **Phase 1 (`--mode plan`):** Fast read-only pass inspecting `DEVPROCESS.md`, `docs/releases/vX.Y.Z-refine.md`, and target contracts (`models.py`, `contracts.py`, `server.py`, tests per `CAPA-002`) routed to `logs/vX.Y.Z-crNNN-plan.log`.
   - **Phase 2 (`--mode accept-edits`):** Execute approved edits, persist `docs/dev-log/` artifact, run `./scripts/run_logged.sh` verification gates (`ruff`, `mypy --strict`, `pytest`), update `CHANGELOG.md`, and route output to `logs/vX.Y.Z-crNNN-edit.log`.
 - **Prompt & Phase-Log Auditability (`CAPA-009`):** Archive exact Phase 1 and Phase 2 prompt summaries, CLI flags, commit SHAs, and `logs/vX.Y.Z-crNNN-{plan,edit}.log` paths for every CR in `docs/releases/vX.Y.Z-retrospective.md`.
-- **Mandatory Defect/CAPA Sync, CI Python Fallback, Version Sync & Backlog Intake (`CAPA-010..012`):** Register every `BUG-XXX`, `CAPA-XXX`, and feature request (`FEAT-XXX`) in `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md` (pulling `FEAT-XXX` into `docs/releases/vX.Y.Z-refine.md` to form `CR-XXX` items per `CAPA-012`), use `PYTHON_BIN -> .venv/bin/python -> python3 -> python` fallback in shell wrappers (`CAPA-010`), and synchronize `[project].version = "X.Y.Z"` in `<repo>/pyproject.toml` whenever a repo changes in release/patch `vX.Y.Z` (`CAPA-011`).
+- **Mandatory Defect/CAPA Sync, CI Python Fallback, Version Sync & Backlog Intake (`CAPA-010..012`):** Register every `BUG-XXX`, `CAPA-XXX`, and feature request (`FEAT-001..011`) in `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md` (pulling `FEAT-XXX` into `docs/releases/vX.Y.Z-refine.md` to form `CR-XXX` items per `CAPA-012`), use `PYTHON_BIN -> .venv/bin/python -> python3 -> python` fallback in shell wrappers (`CAPA-010`), and synchronize `[project].version = "X.Y.Z"` in `<repo>/pyproject.toml` whenever a repo changes in release/patch `vX.Y.Z` (`CAPA-011`).
+- **Two-Phase Black-Box Audit, Clean-Slate Packaging & Honest Doc Sync (`CAPA-014..016`):** Before tagging major/hardening releases (`v0.10.x`, `v1.0.0`), run Phase A Discovery -> Patch -> Phase B Verification Re-Audit + Portfolio Hub Audit via `create-audit-bundle.sh` (`CAPA-014`), enforce PEP 517 `[build-system]`, active `.github/workflows/ci.yml`, non-root Docker named volumes/healthchecks, and clean bundle exclusions (`CAPA-015`), and keep `ENGINEERING_PROFILE.md`, `PRODUCT_GUIDE.md`, honest mock-vs-live framing, and generic `/(?:home|Users)/[A-Za-z0-9._-]+/` hygiene regexes synchronized (`CAPA-016`).
 - **Aider:** Deferred; do not introduce Aider workflows or dependencies.
 - **Local `Ollama`:** Restricted strictly to domain/business features and grammar-constrained LLM-as-a-Judge tests (`CAPA-006`: pass `<PydanticModel>.model_json_schema()`, `temperature=0.0`, `timeout >= 180.0s`). Do not use paid cloud APIs in domain code or tests.
 
@@ -42,7 +43,7 @@ Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verificatio
 - **Non-Interactive Shell Hygiene:** Always set `PAGER=cat GIT_PAGER=cat GH_PAGER=cat` in automated commands; never paste `set -e` into multi-line interactive shells.
 
 ## 6. Hygiene, Language & SBOM Rules
-- **English-Only Git Artifacts (`CAPA-002` / `CAPA-005`):** All Git-tracked code, comments, docstrings, and Markdown files must be strictly in English with zero Cyrillic characters and zero unfinished placeholder markers (forbidden by automated doc audits).
-- **Zero Hardcoded Home Paths:** Never write hardcoded `/home/<user>/` or `/Users/<user>/` paths or secrets (`ghp_...`, `sk-...`) in tracked files or generated artifacts; always use `~/` or relative paths.
+- **English-Only Git Artifacts (`CAPA-002` / `CAPA-005` / `CAPA-014`):** All Git-tracked code (`*.py`), comments, docstrings, and Markdown files (`*.md`) must be strictly in English with zero Cyrillic characters, zero duplicate `CHANGELOG.md` release headers, and zero unfinished placeholder markers (forbidden by automated doc audits).
+- **Zero Hardcoded Home Paths (`CAPA-016`):** Never write hardcoded `/home/<user>/` or `/Users/<user>/` paths or secrets (`ghp_...`, `sk-...`) in tracked files or generated artifacts; always use `~/` or relative paths and generic `/(?:home|Users)/[A-Za-z0-9._-]+/` regex patterns in hygiene tests.
 - **SBOM PEP 610 Sanitization (`CAPA-007`):** Strip local `file://` `externalReferences` from `CycloneDX` SBOM outputs before asserting path hygiene or publishing artifacts.
 - **Stateful DDL Safety (`CAPA-001`):** Never rely on `CREATE TABLE IF NOT EXISTS` to evolve constraints or indexes on existing PostgreSQL/DuckDB tables; use idempotent catalog checks (`pg_constraint`, `pg_indexes`) and verify against live `rhino` integration tests.
