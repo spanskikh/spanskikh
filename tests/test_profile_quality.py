@@ -78,6 +78,7 @@ def test_tracked_markdown_and_code_hygiene() -> None:
         staged_ci,
         active_ci,
         ROOT / "scripts/run_logged.sh",
+        ROOT / "scripts/run_isolated_audit.sh",
         ROOT / "tests/test_profile_quality.py",
         *sorted((ROOT / "docs/releases").glob("*.md")),
     ]
@@ -98,12 +99,24 @@ def test_tracked_markdown_and_code_hygiene() -> None:
 
 def test_canonical_cluster_governance_invariants() -> None:
     devp = (ROOT / "DEVPROCESS.md").read_text(encoding="utf-8")
-    for tok in ("PTY Paste", "1.5 KiB", "logs/", "CAPA-014", "Phase B"):
+    for tok in (
+        "PTY Paste",
+        "1.5 KiB",
+        "logs/",
+        "CAPA-014",
+        "Phase B",
+        "sudo -iu auditor",
+        "chmod 700",
+    ):
         assert tok in devp, f"DEVPROCESS.md missing token: {tok}"
 
     run_logged = (ROOT / "scripts/run_logged.sh").read_text(encoding="utf-8")
     for tok in ("PAGER=cat", "GIT_PAGER=cat", "GH_PAGER=cat"):
         assert tok in run_logged, f"run_logged.sh missing {tok}"
+
+    isolated = (ROOT / "scripts/run_isolated_audit.sh").read_text(encoding="utf-8")
+    for tok in ("PAGER=cat", "create-audit-bundle.sh", "sudo -iu"):
+        assert tok in isolated, f"run_isolated_audit.sh missing {tok}"
 
     capa = (ROOT / "docs/DEFECTS_AND_CAPA.md").read_text(encoding="utf-8")
     assert not CAPA_H2_RE.search(capa), "CAPA headings must use ### under Detailed Records"
@@ -112,10 +125,11 @@ def test_canonical_cluster_governance_invariants() -> None:
     _assert_contiguous_ids("BUG", set(BUG_H3_RE.findall(capa)), 14)
     for tok in (
         "RESOLVED / VERIFIED (`v0.10.1`)",
-        "OPEN (Target: v0.10.2)",
+        "RESOLVED / VERIFIED (`v0.10.2`)",
         "Superseded / Reserved",
     ):
         assert tok in capa, f"DEFECTS_AND_CAPA.md missing {tok}"
+    assert "OPEN (Target: v0.10.2)" not in capa, "Unclosed v0.10.2 items remain"
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     versions = CHANGELOG_HEADER_RE.findall(changelog)
