@@ -21,6 +21,9 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 3. **Verification & Closure Gate:**
    - Execute checks via `./scripts/run_logged.sh <task> -- <cmd>` (`.venv/bin/ruff check src tests`, `.venv/bin/mypy src tests --strict`, `.venv/bin/pytest -v -m "not integration"`).
    - Verify that every discovered `BUG-XXX` / `CAPA-XXX` is registered in `spanskikh/docs/DEFECTS_AND_CAPA.md` (`CAPA-010`) and that `[project].version` in `<repo>/pyproject.toml` matches `X.Y.Z` for every modified repository (`CAPA-011`).
+   - **Two-Phase Black-Box Audit Gate (`CAPA-014`):** Before tagging/pushing major or hardening releases (`v0.10.x` / `v1.0.0`), execute a two-phase zero-context audit:
+     - **Phase A (Discovery Audit):** Generate an isolated audit bundle (`create-audit-bundle.sh`) for each repository and run a zero-context black-box review to uncover latent logic, concurrency, container, or hygiene defects (`BUG-XXX` / `CAPA-XXX`).
+     - **Phase B (Verification Re-Audit):** After patching all discovered defects, regenerate every repository bundle from the patched state and run a second zero-context black-box audit confirming zero regressions and full resolution of all `docs/DEFECTS_AND_CAPA.md` items, followed by a portfolio-wide black-box audit of `spanskikh/spanskikh` before public push.
    - Record verified metrics and log artifact paths in `CHANGELOG.md`, tag `vX.Y.Z`, and push `main` + tags.
 
 ---
