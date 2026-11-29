@@ -1,15 +1,16 @@
 # Workspace Agent Instructions (`~/projects/GEMINI.md`)
 
-Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`), aligned with the `v0.10.2` verified baseline (`234` offline product tests + `68` hub governance/script/mutation checks = `302` total, plus `8/8` live `@pytest.mark.integration` tests passed).
+Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`), aligned with the frozen **`v1.0.0`** verified baseline (`679` offline product tests + `84` hub governance/script/mutation checks = `763` total, plus `8/8` live `@pytest.mark.integration` tests passed on `v0.10.2`).
 
 ## 1. Single Source of Truth (SSoT)
-- **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` as the authoritative SSoT before editing any repository.
+- **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` (Frozen `v1.0.0` Agentic SDLC Baseline, `FEAT-006`, `FEAT-012`, `FEAT-013`) as the authoritative SSoT before editing any repository.
 - **Canonical Governance Registry:**
   - Release roadmap & CR traceability: `~/projects/spanskikh/RELEASES.md`
-  - Defect log (`BUG-001..014`), preventive rules (`CAPA-001..016`) & feature backlog (`FEAT-001..011`): `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md`
+  - Defect log (`BUG-001..015`), preventive rules (`CAPA-001..018`) & feature backlog (`FEAT-001..013`): `~/projects/spanskikh/docs/DEFECTS_AND_CAPA.md`
+  - Regulatory AI compliance dossier (EU AI Act Art. 9/12/14/15 & ISO/IEC 42001): `~/projects/spanskikh/docs/COMPLIANCE_PACK.md`
   - Business product & operator workflows: `~/projects/spanskikh/docs/PRODUCT_GUIDE.md`
   - Retrospectives & refinement backlogs (`FEAT-XXX -> CR-XXX`): `~/projects/spanskikh/docs/releases/`
-- **Anti-Duplication (`CAPA-004` / `CAPA-005`):** Never duplicate `DEVPROCESS.md`, `RELEASES.md`, `docs/DEFECTS_AND_CAPA.md`, or `docs/releases/*` inside the 4 dev repos (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`).
+- **Anti-Duplication (`CAPA-004` / `CAPA-005`):** Never duplicate `DEVPROCESS.md`, `RELEASES.md`, `docs/DEFECTS_AND_CAPA.md`, or `docs/releases/*` inside the 5 dev repos (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`).
 - **Rule Discovery Compatibility (`CAPA-008`):** `~/projects/GEMINI.md` and `~/projects/AGENTS.md` symlink to `spanskikh/GEMINI.md`. Antigravity CLI (`agy`) auto-loads both `GEMINI.md` and `AGENTS.md` and deduplicates by resolved path; note that directory walk-up stops at a child repository's `.git` boundary, so launch workspace-wide sessions from `~/projects` (`--add-dir ~/projects`) or explicitly read `~/projects/spanskikh/DEVPROCESS.md`.
 
 ## 2. Agent Roles, Two-Phase Protocol & Traceability
@@ -33,7 +34,7 @@ Workspace-wide instruction anchor for the `spanskikh` neuro-symbolic verificatio
 - **Server Management:** Manage MCP registrations with `agy mcp list`, `agy mcp add`, `agy mcp enable`, `agy mcp disable`, and `agy mcp remove` (global config at `~/.gemini/config/mcp_config.json`).
 - **CLI Syntax (`stdio` default):** Flags must precede `<name>`; e.g. `agy mcp add <name> <repo>/.venv/bin/python3 -m <pkg>.server`.
 - **`stdio` Transport Hygiene:** FastMCP servers using `stdio` must never write logs or banners to `stdout`; route diagnostics strictly to `stderr` or `logs/`.
-- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` before writing MCP clients or tests. Preserve 12-tool FastMCP namespace disjointness across the 4 dev repos.
+- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` (or `mcp_server.py`) before writing MCP clients or tests. Preserve 19-tool FastMCP namespace disjointness across the 5 dev repos.
 
 ## 5. Toolchain, Code Style & Verification Gates
 - **Local `.venv/bin/` First:** Run `.venv/bin/ruff`, `.venv/bin/mypy --strict`, and `.venv/bin/pytest` inside each repository.

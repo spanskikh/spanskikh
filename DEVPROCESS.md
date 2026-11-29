@@ -1,6 +1,8 @@
 # Engineering & AI-Assisted Development Process (`DEVPROCESS.md`)
 
-Normative standard governing release lifecycle, traceability, document roles, quality gates, and human-AI collaboration across `spanskikh/spanskikh` (Single Source of Truth) and dev repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`).
+**Status:** **Frozen `v1.0.0` Agentic SDLC Baseline (`FEAT-006` / `CR-032`).**
+
+Normative standard governing release lifecycle, traceability, document roles, quality gates, regulatory compliance evidence ([`docs/COMPLIANCE_PACK.md`](docs/COMPLIANCE_PACK.md)), and human-AI collaboration across `spanskikh/spanskikh` (Single Source of Truth) and dev repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`).
 
 ---
 
@@ -17,12 +19,13 @@ Normative standard governing release lifecycle, traceability, document roles, qu
    - Select target `FEAT-XXX` backlog items (and any open `BUG-XXX` / `CAPA-XXX` actions) from `docs/DEFECTS_AND_CAPA.md` (`CAPA-012`) and author `docs/releases/vX.Y.Z-refine.md` decomposing planned `CR-XXX` items, `FEAT-XXX` links, architectural learning value, and formal `Definition of Done (DoD)`.
    - Register release **Business Goal** and CR contribution rows in `RELEASES.md`.
 2. **Execution Gate (`CR-XXX`):**
-   - Persist incremental scripts/patches in `docs/dev-log/YYYYMMDD-HHMMSS_<cr-id>_<slug>.(sh|py|patch)` with an explicit `# Target: <relative_path>` header.
+   - Persist incremental dev-log notes, scripts, or patches in `docs/dev-log/YYYYMMDD-HHMMSS_<cr-id>_<slug>.(md|sh|py|patch)` (with an explicit `# Target: <relative_path>` header for executable scripts/patches).
 3. **Verification & Closure Gate:**
    - Execute checks via `./scripts/run_logged.sh <task> -- <cmd>`:
-     - Product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`): `.venv/bin/ruff check src tests`, `.venv/bin/mypy src tests --strict`, `.venv/bin/pytest -v -m "not integration"`.
+     - Product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`): `.venv/bin/ruff check src tests`, `.venv/bin/mypy src tests --strict`, `.venv/bin/pytest -v -m "not integration"`.
      - SSoT governance hub (`spanskikh`, no `src/`): `.venv/bin/ruff check tests docs/dev-log`, `.venv/bin/mypy --strict tests docs/dev-log`, `.venv/bin/pytest -v`.
    - Verify that every discovered `BUG-XXX` / `CAPA-XXX` is registered in `spanskikh/docs/DEFECTS_AND_CAPA.md` (`CAPA-010`) and that `[project].version` in `<repo>/pyproject.toml` matches `X.Y.Z` for every modified repository (`CAPA-011`).
+   - **Frozen `v1.0.0` SDLC Conformance, Clean Packaging, Compliance Evidence & Goal-Traceability Gate (`CAPA-015`, `CAPA-016`, `CAPA-018`, `CR-032..CR-034`, `FEAT-012`):** Enforce PEP 517 `[build-system]` and active `.github/workflows/ci.yml` parity (`CAPA-015`), honest cross-repo documentation sync and generic path hygiene (`CAPA-016`), 7-pillar Goal-Traceability & dual-audience readiness across every repository's `README.md` and `docs/ENGINEERING_PROFILE.md` (`CAPA-018` / `FEAT-012`), automated SDLC, compliance-dossier, and goal-traceability verification (`python -m sandbox_init.release_audit --all-repos --target-version X.Y.Z --check-sdlc --require-symlinks --check-compliance-doc --check-goals`), and tamper-evident SHA-256 Release Evidence Bundle verification (`python -m sandbox_init.compliance_pack --verify-bundle <bundle.json>` against [`docs/COMPLIANCE_PACK.md`](docs/COMPLIANCE_PACK.md)).
    - **Two-Phase Black-Box Audit Gate & OS-Isolated Zero-Context Audit Runner (`CAPA-014`):** Before tagging/pushing major or hardening releases (`v0.10.x` / `v1.0.0`), execute a two-phase zero-context audit under an OS-isolated account:
      - **Phase A (Discovery Audit):** Generate an isolated audit bundle (`scripts/create-audit-bundle.sh`) for each repository and run a zero-context black-box review to uncover latent logic, concurrency, container, or hygiene defects (`BUG-XXX` / `CAPA-XXX`).
      - **Phase B (Verification Re-Audit):** After patching all discovered defects, regenerate every repository bundle from the patched state and run a second zero-context black-box audit confirming zero regressions and full resolution of all `docs/DEFECTS_AND_CAPA.md` items, followed by a portfolio-wide black-box audit of `spanskikh/spanskikh` before public push.
@@ -33,7 +36,15 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 
 ## 3. Language & Document Role Policy
 - **Chat vs. Git Language Split:** Interactive chat discussions with AI collaborators may be conducted in Russian or English, but **all Git-tracked files** (code, docstrings, comments, `README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/releases/*`, `docs/dev-log/*`) must be written **strictly in English** (enforced by `LANGUAGE_DRIFT_CYRILLIC` in product-repo `tests/test_docs_quality.py` and `scan_hygiene` in hub `tests/test_profile_quality.py`).
-- **Public Showcase (`README.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/ARCHITECTURE.md`, `docs/DEFECTS_AND_CAPA.md`):** Product repositories enforce deterministic AST/Markdown checks + seeded mutation counterexamples + optional live local `Ollama` rubric (`>= 4/5`) in `tests/test_docs_quality.py`; the `spanskikh` hub enforces pure-function validators (`scan_hygiene`, `validate_changelog`, `validate_registry`, `validate_markdown_structure`, `validate_count_parity`) + `30` parametrized seeded mutation counterexamples + shell-script subprocess tests (`68` hub tests total) in `tests/test_profile_quality.py` and `tests/test_run_logged.py`.
+- **Public Showcase & 7-Pillar Goal-Traceability Standard (`CAPA-018` / `FEAT-012`):** Public documentation (`README.md`, `docs/ENGINEERING_PROFILE.md`, `RELEASES.md`, `CHANGELOG.md`, `DEVPROCESS.md`, `docs/ARCHITECTURE.md`, `docs/COMPLIANCE_PACK.md`, `docs/DEFECTS_AND_CAPA.md`, `docs/PRODUCT_GUIDE.md`) must explicitly cover and cross-link all **7 mandatory pillars**:
+  1. *Explicit Business & Technical Goals* (problem statement, target persona, and guaranteed formal invariant).
+  2. *Implicit Constraints & Non-Claims* (resource/RAM budgets, zero-cost/local-first bounds, and regulatory/safety non-claims).
+  3. *Success Criteria* (quantifiable pass/fail exit gates).
+  4. *Risks & Concrete Mitigations* (specific failure modes paired with deterministic controls).
+  5. *Tests & Metrics* (explicit traceability from risks and criteria to PyTest, Hypothesis, Z3, seeded mutations, and benchmarks).
+  6. *External Demo Scenario — Business / Hiring Manager Track* (jargon-free ROI & risk-reduction walkthrough with zero internal `CR-NNN`/`BUG-NNN`/`CAPA-NNN`/`FEAT-NNN` leakage).
+  7. *External Demo Scenario — Technical / Systems Architect Track* (deep reproducible CLI/MCP/Docker/Z3/DB walkthrough with executable fenced commands).
+  Product repositories enforce deterministic AST/Markdown checks + seeded mutation counterexamples + optional live local `Ollama` rubric (`>= 4/5`) in `tests/test_docs_quality.py` alongside `sandbox_init.release_audit --check-goals`; the `spanskikh` hub enforces pure-function validators (`scan_hygiene`, `validate_changelog`, `validate_registry`, `validate_markdown_structure`, `validate_count_parity`, `validate_compliance_pack`, `validate_sdlc_freeze`, `validate_goal_traceability`) + `42` parametrized seeded mutation counterexamples + shell-script subprocess tests (`84` hub tests total) in `tests/test_profile_quality.py` and `tests/test_run_logged.py`.
 - **Forensic Audit (`docs/releases/*`, `docs/dev-log/*`):** Versioned in Git for engineering due diligence.
 - **Ephemeral Execution Logs (`logs/YYYYMMDD-HHMMSS-<pid>_<task>.{stdout,stderr,log}`):** Gitignored (`logs/`); verified by `tests/test_run_logged.py`.
 
@@ -74,13 +85,13 @@ Normative standard governing release lifecycle, traceability, document roles, qu
   - `v0.9.0`: Workspace instruction anchor `~/projects/GEMINI.md` (+ `AGENTS.md` symlink), `agy` v1.5.13 (`FastMCP`-native) as primary agent (`Aider` deferred; `Ollama` restricted to domain/business features), and HITL Git gate enforced via `DEVPROCESS.md` and `~/.config/antigravity/settings.json`.
   - `v0.10.0`: Autonomous pre-release audit checks (Python string literals `<= 85` chars, path hygiene, SBOM drift, `RELEASES.md` sync) and minimal-counterexample drafting for `docs/DEFECTS_AND_CAPA.md`.
   - `v0.10.1` / `v0.10.2`: Two-Phase Black-Box Audit Gate (`CAPA-014`), clean-slate PEP 517 / non-root Docker / CI parity (`CAPA-015`), and cross-repo doc sync & generic path-hygiene enforcement (`CAPA-016`).
-  - `v1.0.0`: Frozen, auditable human-supervised agentic SDLC template.
+  - `v1.0.0`: Frozen, auditable human-supervised agentic SDLC template (`FEAT-006` / `CR-032`: `--check-sdlc`, `--require-symlinks`, `--check-compliance-doc`) and 7-pillar Goal-Traceability & dual-audience readiness gate (`FEAT-012` / `CAPA-018`: `--check-goals`).
 - **Track B — Product Agentic Architecture (What the Cluster Ships):**
   - `v0.9.0` (Last Feature Release): `CR-024` (topology-aware integration runner), `CR-025` (`FastMCP` Supervisor/Worker chain across all 4 dev repos), `CR-026` (shared `CycloneDX` PEP 610 `file://` sanitizer CLI).
   - `v0.10.0` (Harden & Observability): Cross-agent `OpenTelemetry`/`OpenInference` `trace_id`, deterministic adversarial payload regression gate (`CR-030`), and Golden Trace replay.
   - `v0.10.1` / `v0.10.2` (Black-Box Remediation & Standalone Onboarding): `FEAT-011` standalone containers/offline demos and `BUG-006..014` formal verifier / concurrency / packaging fixes.
-  - `v1.0.0` (Compliance Pack): Planned Signed Release Evidence Bundle (`EU AI Act` Art. 9/12/14/15, `ISO/IEC 42001`, and formal symbolic-boundary verification evidence; `FEAT-007` / `FEAT-008`).
-  - `v1.1.0+` (`v1.X.X` Domain Extensions): Post-`v1.0.0` domain extensions (e.g., `logistics-ops`) and autonomous background agents inside domain apps.
+  - `v1.0.0` (Compliance Pack & 6-Repository Cluster Freeze): Active SHA-256 Integrity-Hashed Release Evidence Bundle (`python -m sandbox_init.compliance_pack --verify-bundle`; optional external GPG/Sigstore signing remains a manual human release step), formal regulatory mapping dossier ([`docs/COMPLIANCE_PACK.md`](docs/COMPLIANCE_PACK.md): **EU AI Act** Art. 9/12/14/15 & **ISO/IEC 42001**; `FEAT-007` / `FEAT-008`, `CR-033` / `CR-034`), and promotion of `logistics-ops` as the 5th product repository (`FEAT-013` / `CR-035`: 5-hop supervisor, `19` disjoint FastMCP tools, `30` adversarial cases, `UAT-1..UAT-6`).
+  - `v1.1.0+` (`v1.X.X` Domain Extensions): Post-`v1.0.0` configurable schemas, uniform product-level `trace_id` persistence, and autonomous background agents inside domain apps.
 
 ---
 
@@ -93,3 +104,5 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 - **Release Closure Prerequisite:** Before starting a new release session, the previous release MUST be closed with `docs/releases/vX.Y.Z-retrospective.md` and `docs/releases/vX.(Y+1).0-refine.md` committed and verified against offline documentation and release-hygiene gates (`pytest -m "not integration"`).
 - **Mandatory Bootstrap Prompt in `vX.Y.Z-refine.md`:** Every `docs/releases/vX.Y.Z-refine.md` file MUST include a self-contained `## Next-Session Bootstrap Prompt` section containing exact repository state, verified baselines, architectural constraints, and first-step execution instructions so a fresh session can resume without guesswork.
 - Keep Python string literals `<= 85` characters in patches (`ruff format` does not wrap long string literals, causing `E501 > 100`).
+
+- **External NDA & Brand-Sanity Gate (Out-of-Repo Check):** Before publishing any repository or pushing a release to GitHub, run an out-of-repo brand/NDA sanity scanner (e.g., `python3 ~/projects/brand_sanity_check.py`) across all tracked and non-ignored untracked files (`git ls-files --cached --others --exclude-standard`) to confirm zero occurrences of real client, partner, or former-employer names in file paths or file contents. Keep all NDA/brand-sanity scripts, regex lists, and audit logs strictly outside Git repositories so the filter definitions themselves never leak into version control or trigger self-matches.

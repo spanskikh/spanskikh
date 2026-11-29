@@ -1,0 +1,53 @@
+name: Deterministic Verification & CycloneDX SBOM
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify-and-sbom:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install package, dev tools, and CycloneDX
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[dev]"
+
+      - name: Ruff lint
+        run: ruff check src tests
+
+      - name: Mypy strict typecheck
+        run: mypy src tests --strict
+
+      - name: Pytest unit, property, MCP contract, and hygiene suites
+        run: pytest -v -m "not integration"
+
+      - name: Generate and sanitize CycloneDX SBOM (CAPA-007)
+        run: |
+          cyclonedx-py environment -o sbom.cdx.json
+          python -c 'import json, pathlib; p = pathlib.Path("sbom.cdx.json"); d = json.loads(p.read_text(encoding="utf-8")); strip = lambda refs: [r for r in refs if not str(r.get("url", "")).startswith("file://")]; clean = lambda obj: (obj.__setitem__("externalReferences", strip(obj["externalReferences"])) if isinstance(obj, dict) and isinstance(obj.get("externalReferences"), list) else None, [clean(v) for v in (obj.values() if isinstance(obj, dict) else obj if isinstance(obj, list) else [])]); clean(d); p.write_text(json.dumps(d, indent=2, sort_keys=True) + "\n", encoding="utf-8")'
+
+      - name: Verify CycloneDX SBOM schema & hygiene
+        run: |
+          python -c 'import json, pathlib; d = json.loads(pathlib.Path("sbom.cdx.json").read_text(encoding="utf-8")); raw = json.dumps(d); assert d["bomFormat"] == "CycloneDX"; names = {c["name"] for c in d.get("components", [])}; assert {"z3-solver", "pydantic"}.issubset(names); assert "file://" not in raw and "/home/" not in raw and "/Users/" not in raw'
+
+      - name: Upload CycloneDX SBOM artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sbom
+          path: sbom.cdx.json
+          retention-days: 30

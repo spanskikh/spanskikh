@@ -160,6 +160,16 @@ if [[ -z "${AUDITOR_HOME}" ]]; then
 fi
 
 CURRENT_USER="$(id -un)"
+if [[ "${AUDITOR_USER}" == "${CURRENT_USER}" ]]; then
+  echo "[isolated-audit] Error: AUDITOR_USER ('${AUDITOR_USER}') must differ from current user ('${CURRENT_USER}'); self-audit is forbidden." >&2
+  exit 1
+fi
+
+AUDITOR_UID="$(id -u "${AUDITOR_USER}" 2>/dev/null || true)"
+if [[ -z "${AUDITOR_UID}" || "${AUDITOR_UID}" == "0" ]]; then
+  echo "[isolated-audit] Error: AUDITOR_USER ('${AUDITOR_USER}') must be a non-root user (uid != 0)." >&2
+  exit 1
+fi
 
 HOME_REAL="$(cd "${HOME}" && pwd -P)"
 PROJECTS_REAL="$(cd "${PROJECTS_ROOT}" && pwd -P)"
@@ -169,6 +179,10 @@ if [[ ! -d "${AUDITOR_HOME}" ]]; then
   exit 1
 fi
 AUDITOR_HOME_REAL="$(readlink -f "${AUDITOR_HOME}" 2>/dev/null || (cd "${AUDITOR_HOME}" && pwd -P))"
+if [[ "${AUDITOR_HOME_REAL}" == "${HOME_REAL}" ]]; then
+  echo "[isolated-audit] Error: auditor HOME (${AUDITOR_HOME_REAL}) must differ from developer HOME (${HOME_REAL})." >&2
+  exit 1
+fi
 REPO_PARENT_REAL="$(dirname "${REPO_REAL}")"
 
 check_mode_700 "developer HOME" "${HOME_REAL}" "${CURRENT_USER}"

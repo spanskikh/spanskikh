@@ -17,7 +17,13 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-CLUSTER_REPOS = ("sandbox-init", "abstract-ops", "interview-ops", "hostel-ops")
+CLUSTER_REPOS = (
+    "sandbox-init",
+    "abstract-ops",
+    "interview-ops",
+    "hostel-ops",
+    "logistics-ops",
+)
 SKIP_DIRS = frozenset(
     {
         ".git",
@@ -41,8 +47,10 @@ REQUIRED_HUB_FILES: tuple[str, ...] = (
     "CHANGELOG.md",
     "GEMINI.md",
     "docs/ARCHITECTURE.md",
+    "docs/COMPLIANCE_PACK.md",
     "docs/DEFECTS_AND_CAPA.md",
     "docs/PRODUCT_GUIDE.md",
+    "docs/releases/v0.10.2-retrospective.md",
     "pyproject.toml",
     "docs/ci/ci.yml",
     ".github/workflows/ci.yml",
@@ -104,6 +112,91 @@ FORBIDDEN_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("PRIVATE_KEY_HEADER", re.compile(_PRIV_KEY_PAT)),
     ("DSN_CREDENTIALS", re.compile(_DSN_PAT)),
 )
+
+COMPLIANCE_REQUIRED_CLAUSES: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("EU_AI_ACT_ART_9", re.compile(r"\b(?:Article|Art\.)\s*9\b", re.IGNORECASE)),
+    ("EU_AI_ACT_ART_12", re.compile(r"\b(?:Article|Art\.)\s*12\b", re.IGNORECASE)),
+    ("EU_AI_ACT_ART_14", re.compile(r"\b(?:Article|Art\.)\s*14\b", re.IGNORECASE)),
+    ("EU_AI_ACT_ART_15", re.compile(r"\b(?:Article|Art\.)\s*15\b", re.IGNORECASE)),
+    ("ISO_IEC_42001", re.compile(r"\bISO/IEC\s*42001\b", re.IGNORECASE)),
+)
+COMPLIANCE_DISCLAIMER_RE = re.compile(
+    r"\b(?:not\s+(?:a\s+)?legal\s+(?:advice|certification)"
+    r"|non-certification|engineering\s+readiness)\b",
+    re.IGNORECASE,
+)
+COMPLIANCE_OVERCLAIM_RE = re.compile(
+    r"\b(?:legally\s+certified|officially\s+certified"
+    r"|certified\s+eu\s+ai\s+act\s+compliant"
+    r"|guarantees?\s+legal\s+compliance)\b",
+    re.IGNORECASE,
+)
+
+
+COMPLIANCE_NON_CLAIMS_RE = re.compile(
+    r"\b(?:Non-Claims|Excluded)\b", re.IGNORECASE
+)
+COMPLIANCE_ISO42001_TOKENS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("ISO42001_CLAUSE_4", re.compile(r"\bClause\s+4\b", re.IGNORECASE)),
+    ("ISO42001_CLAUSE_10", re.compile(r"\bClause\s+10\b", re.IGNORECASE)),
+    ("ISO42001_ANNEX_A", re.compile(r"\bAnnex\s+A\b", re.IGNORECASE)),
+)
+GOAL_MATRIX_HEADING_RE = re.compile(
+    r"^#{2,3}\s+.*goal[- ]traceability",
+    re.IGNORECASE | re.MULTILINE,
+)
+GOAL_PILLAR_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    (
+        "EXPLICIT_GOALS",
+        re.compile(
+            r"\b(?:business\s+&\s+technical\s+goals?|explicit\s+goals?"
+            r"|goal[- ]traceability)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "CONSTRAINTS_NON_CLAIMS",
+        re.compile(
+            r"\b(?:implicit\s+constraints?|non-claims?"
+            r"|constraints?\s*(?:&|and)\s*non-claims?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "SUCCESS_CRITERIA",
+        re.compile(
+            r"\b(?:success\s+criteria|exit\s+gates?|acceptance\s+criteria)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "RISKS_MITIGATIONS",
+        re.compile(
+            r"\b(?:risks?\s*(?:&|and)\s*mitigations?"
+            r"|risk\s*&\s*control|mitigations?)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "TESTS_METRICS",
+        re.compile(
+            r"\b(?:tests?\s*(?:&|and)\s*metrics?"
+            r"|verification\s+pyramid|empirical\s+.*?metrics)\b",
+            re.IGNORECASE,
+        ),
+    ),
+)
+DEMO_BUSINESS_HEADING_RE = re.compile(
+    r"^(#{2,4})\s+.*(?:business\s*/\s*hiring\s+manager"
+    r"|hiring\s+manager\s*/\s*business|demo\s+track\s+a\b).*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+DEMO_ARCHITECT_HEADING_RE = re.compile(
+    r"^(#{2,4})\s+.*(?:technical\s*/\s*systems\s+architect"
+    r"|systems\s+architect|technical\s+architect|demo\s+track\s+b\b).*$",
+    re.IGNORECASE | re.MULTILINE,
+)
+INTERNAL_JARGON_ID_RE = re.compile(r"\b(?:CR|BUG|CAPA|FEAT)-\d{3}\b")
 
 
 def _iter_repo_files(root: Path) -> list[Path]:
@@ -535,44 +628,220 @@ def validate_count_parity(
     return violations
 
 
+def _validate_markdown_file_links(
+    root: Path,
+    md_path: Path,
+    slug_cache: dict[Path, set[str]],
+) -> list[str]:
+    """Validate balanced fences and in-root relative links/#anchors in one doc."""
+    violations: list[str] = []
+    resolved_root = root.resolve()
+    rel_str = md_path.relative_to(root).as_posix()
+    text = md_path.read_text(encoding="utf-8")
+    body, fence_errors = _strip_fenced_blocks(text)
+    for err in fence_errors:
+        violations.append(f"FENCE_ERROR ({rel_str}): {err}")
+
+    prose = INLINE_CODE_RE.sub("", body)
+    for raw_target in MARKDOWN_LINK_RE.findall(prose):
+        if raw_target.startswith(("http://", "https://", "mailto:")):
+            continue
+        file_part, _, fragment = raw_target.partition("#")
+        target_path = (
+            md_path.resolve()
+            if not file_part
+            else (md_path.parent / file_part).resolve()
+        )
+        if not target_path.is_relative_to(resolved_root):
+            violations.append(f"LINK_ESCAPES_ROOT ({rel_str}): {raw_target}")
+            continue
+        if not target_path.exists():
+            violations.append(f"BROKEN_LINK ({rel_str}): {raw_target}")
+            continue
+        if fragment and target_path.is_file() and target_path.suffix == ".md":
+            if target_path not in slug_cache:
+                slug_cache[target_path] = _extract_heading_slugs(
+                    target_path.read_text(encoding="utf-8")
+                )
+            if fragment.lower() not in slug_cache[target_path]:
+                violations.append(
+                    f"BROKEN_ANCHOR ({rel_str}): {raw_target}"
+                )
+    return violations
+
+
 def validate_markdown_structure(root: Path) -> list[str]:
     """Verify balanced code fences and valid in-root relative links + #anchors."""
     violations: list[str] = []
     slug_cache: dict[Path, set[str]] = {}
-    resolved_root = root.resolve()
-
     for md_path in _iter_markdown_files(root):
-        rel_str = md_path.relative_to(root).as_posix()
-        text = md_path.read_text(encoding="utf-8")
-        body, fence_errors = _strip_fenced_blocks(text)
-        for err in fence_errors:
-            violations.append(f"FENCE_ERROR ({rel_str}): {err}")
+        violations.extend(_validate_markdown_file_links(root, md_path, slug_cache))
+    return violations
 
-        prose = INLINE_CODE_RE.sub("", body)
-        for raw_target in MARKDOWN_LINK_RE.findall(prose):
-            if raw_target.startswith(("http://", "https://", "mailto:")):
-                continue
-            file_part, _, fragment = raw_target.partition("#")
-            target_path = (
-                md_path.resolve()
-                if not file_part
-                else (md_path.parent / file_part).resolve()
+
+def _has_sdlc_runtime_responsibility_matrix(md_text: str) -> bool:
+    """Return True if md_text has a table separating SDLC vs Runtime Operator."""
+    lines = md_text.splitlines()
+    sep_re = re.compile(r"^\|\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?$")
+    for idx in range(len(lines) - 2):
+        hdr = lines[idx].strip()
+        sep = lines[idx + 1].strip()
+        row = lines[idx + 2].strip()
+        if not (hdr.startswith("|") and sep_re.match(sep) and row.startswith("|")):
+            continue
+        has_sdlc = bool(re.search(r"\bSDLC\b", hdr, re.IGNORECASE))
+        has_runtime = bool(re.search(r"\bRuntime\b", hdr, re.IGNORECASE))
+        has_operator = bool(re.search(r"\bOperator\b", hdr, re.IGNORECASE))
+        if has_sdlc and has_runtime and has_operator:
+            data_cells = [c.strip() for c in row.strip("|").split("|")]
+            if len(data_cells) >= 2 and all(data_cells):
+                return True
+    return False
+
+
+def validate_compliance_pack(root: Path) -> list[str]:
+    """Validate docs/COMPLIANCE_PACK.md clauses, matrix, links, and honesty."""
+    comp_path = root / "docs/COMPLIANCE_PACK.md"
+    if not comp_path.is_file():
+        return ["MISSING_COMPLIANCE_PACK: docs/COMPLIANCE_PACK.md"]
+
+    text = comp_path.read_text(encoding="utf-8")
+    violations: list[str] = []
+    for clause_id, pat in COMPLIANCE_REQUIRED_CLAUSES:
+        if not pat.search(text):
+            violations.append(f"COMPLIANCE_MISSING_CLAUSE: {clause_id}")
+
+    if not COMPLIANCE_DISCLAIMER_RE.search(text):
+        violations.append(
+            "COMPLIANCE_MISSING_DISCLAIMER: missing non-certification disclaimer"
+        )
+    if COMPLIANCE_OVERCLAIM_RE.search(text):
+        violations.append(
+            "COMPLIANCE_OVERCLAIM: legal certification overclaim detected"
+        )
+    if not re.search(r"\bSDLC\b", text) or not re.search(
+        r"\boperator\b", text, re.IGNORECASE
+    ):
+        violations.append(
+            "COMPLIANCE_SCOPE_BOUNDARY: must separate SDLC vs runtime operator"
+        )
+    if not _has_sdlc_runtime_responsibility_matrix(text):
+        violations.append(
+            "COMPLIANCE_MISSING_RESPONSIBILITY_MATRIX: "
+            "missing SDLC vs Runtime Operator table"
+        )
+    if not COMPLIANCE_NON_CLAIMS_RE.search(text):
+        violations.append(
+            "COMPLIANCE_MISSING_NON_CLAIMS: "
+            "missing explicit Non-Claims / Excluded scope disclosure"
+        )
+    for token_id, pat in COMPLIANCE_ISO42001_TOKENS:
+        if not pat.search(text):
+            violations.append(f"COMPLIANCE_MISSING_ISO_CLAUSE: {token_id}")
+    violations.extend(_validate_markdown_file_links(root, comp_path, {}))
+    return violations
+
+
+def validate_sdlc_freeze(root: Path) -> list[str]:
+    """Verify v0.10.2 retrospective closure and v1.0.0 frozen SDLC tokens."""
+    violations: list[str] = []
+    retro_path = root / "docs/releases/v0.10.2-retrospective.md"
+    if not retro_path.is_file():
+        violations.append(
+            "MISSING_V0102_RETROSPECTIVE: docs/releases/v0.10.2-retrospective.md"
+        )
+    else:
+        retro = retro_path.read_text(encoding="utf-8")
+        for sec in (
+            "Lessons Learned",
+            "Rejected Ideas",
+            "Unlucky Probe-Runs",
+            "Release Chat Digest",
+        ):
+            pat = re.compile(rf"^## (?:\d+\.\s+)?{re.escape(sec)}\b", re.MULTILINE)
+            if not pat.search(retro):
+                violations.append(f"RETRO_MISSING_SECTION: {sec}")
+
+    devp_path = root / "DEVPROCESS.md"
+    if not devp_path.is_file():
+        violations.append("MISSING_DEVPROCESS: DEVPROCESS.md")
+    else:
+        devp = devp_path.read_text(encoding="utf-8")
+        for tok in ("v1.0.0", "CAPA-014", "CAPA-015", "CAPA-016", "COMPLIANCE_PACK.md"):
+            if tok not in devp:
+                violations.append(f"SDLC_FREEZE_DRIFT: DEVPROCESS.md missing {tok}")
+        if not re.search(r"\bfrozen\b", devp, re.IGNORECASE):
+            violations.append("SDLC_FREEZE_DRIFT: DEVPROCESS.md missing frozen marker")
+    return violations
+
+
+def _extract_heading_subsection(
+    md_text: str, heading_re: re.Pattern[str]
+) -> str | None:
+    match = heading_re.search(md_text)
+    if match is None:
+        return None
+    level = len(match.group(1))
+    rest = md_text[match.end() :]
+    next_hdr = re.search(rf"^#{{1,{level}}}\s+", rest, re.MULTILINE)
+    return rest[: next_hdr.start()] if next_hdr else rest
+
+
+def validate_goal_traceability(root: Path) -> list[str]:
+    """Validate CAPA-018 7-pillar goal traceability and dual-audience demos."""
+    violations: list[str] = []
+    readme_path = root / "README.md"
+    if not readme_path.is_file():
+        return ["GOAL_MISSING_README: README.md"]
+
+    readme = readme_path.read_text(encoding="utf-8")
+    if not GOAL_MATRIX_HEADING_RE.search(readme):
+        violations.append("GOAL_MISSING_MATRIX: README.md missing Goal-Traceability")
+    for pillar_id, pat in GOAL_PILLAR_PATTERNS:
+        if not pat.search(readme):
+            violations.append(f"GOAL_MISSING_PILLAR: README.md missing {pillar_id}")
+
+    biz_body = _extract_heading_subsection(readme, DEMO_BUSINESS_HEADING_RE)
+    if biz_body is None:
+        violations.append(
+            "GOAL_MISSING_BUSINESS_DEMO: missing Business / Hiring Manager track"
+        )
+    else:
+        if len(biz_body.strip()) < 80:
+            violations.append(
+                "GOAL_BRIEF_BUSINESS_DEMO: Business demo track is too brief"
             )
-            if not target_path.is_relative_to(resolved_root):
-                violations.append(f"LINK_ESCAPES_ROOT ({rel_str}): {raw_target}")
-                continue
-            if not target_path.exists():
-                violations.append(f"BROKEN_LINK ({rel_str}): {raw_target}")
-                continue
-            if fragment and target_path.is_file() and target_path.suffix == ".md":
-                if target_path not in slug_cache:
-                    slug_cache[target_path] = _extract_heading_slugs(
-                        target_path.read_text(encoding="utf-8")
-                    )
-                if fragment.lower() not in slug_cache[target_path]:
-                    violations.append(
-                        f"BROKEN_ANCHOR ({rel_str}): {raw_target}"
-                    )
+        jargon = sorted(set(INTERNAL_JARGON_ID_RE.findall(biz_body)))
+        if jargon:
+            violations.append(
+                f"GOAL_BUSINESS_DEMO_JARGON: internal IDs {jargon} in Business demo"
+            )
+
+    arch_body = _extract_heading_subsection(readme, DEMO_ARCHITECT_HEADING_RE)
+    if arch_body is None:
+        violations.append(
+            "GOAL_MISSING_ARCHITECT_DEMO: missing Technical / Systems Architect track"
+        )
+    elif "```" not in arch_body:
+        violations.append(
+            "GOAL_ARCHITECT_NO_COMMANDS: Technical demo missing fenced code block"
+        )
+
+    devp_path = root / "DEVPROCESS.md"
+    if devp_path.is_file():
+        devp = devp_path.read_text(encoding="utf-8")
+        for tok in ("CAPA-018", "FEAT-012"):
+            if tok not in devp:
+                violations.append(f"GOAL_DEVPROCESS_GAP: DEVPROCESS.md missing {tok}")
+
+    bundle_script = root / "scripts/create-audit-bundle.sh"
+    if bundle_script.is_file():
+        script_txt = bundle_script.read_text(encoding="utf-8")
+        for tok in ("Perspective 3", "7-Pillar Coverage Table"):
+            if tok not in script_txt:
+                violations.append(
+                    f"GOAL_AUDIT_PROMPT_GAP: create-audit-bundle.sh missing {tok}"
+                )
     return violations
 
 
@@ -581,7 +850,7 @@ def _seed_clean_hub(
     *,
     version: str = "0.10.2",
     collected_tests: int = 60,
-    mutation_count: int = 30,
+    mutation_count: int = 35,
 ) -> None:
     (base / "docs/ci").mkdir(parents=True, exist_ok=True)
     (base / "docs/releases").mkdir(parents=True, exist_ok=True)
@@ -608,10 +877,30 @@ def _seed_clean_hub(
         "See [Arch](docs/ARCHITECTURE.md#topology).\n"
         f"- `{mutation_count}` parametrized seeded defect counterexamples.\n"
         f"- `233` offline product tests + `{collected_tests}` "
-        f"hub governance/script/mutation checks = `{total_tests}` total.\n",
+        f"hub governance/script/mutation checks = `{total_tests}` total.\n\n"
+        "## Goal-Traceability Matrix\n\n"
+        "| Explicit Business & Technical Goals | Implicit Constraints & Non-Claims "
+        "| Success Criteria | Risks & Mitigations | Tests & Metrics |\n"
+        "| :--- | :--- | :--- | :--- | :--- |\n"
+        "| Verify AI outputs | Local-first, non-certification "
+        "| 0 false SAT | Hallucination mitigated by Z3 | PyTest + mutations |\n\n"
+        "## External Demo Scenarios\n\n"
+        "### Demo Track A: Business / Hiring Manager\n\n"
+        "Run a single offline verification pass that blocks unsafe AI proposals "
+        "before production deployment and prints a clear pass or risk summary "
+        "without external API costs.\n\n"
+        "### Demo Track B: Technical / Systems Architect\n\n"
+        "```bash\n"
+        ".venv/bin/pytest -v\n"
+        "```\n",
         encoding="utf-8",
     )
-    (base / "DEVPROCESS.md").write_text("# Process\n\nClean.\n", encoding="utf-8")
+    (base / "DEVPROCESS.md").write_text(
+        "# Process\n\n"
+        "Frozen v1.0.0 SDLC baseline.\n"
+        "- CAPA-014, CAPA-015, CAPA-016, CAPA-018, FEAT-012, COMPLIANCE_PACK.md.\n",
+        encoding="utf-8",
+    )
     (base / "RELEASES.md").write_text(
         f"# Releases\n\n## Release `v{version}` (Released)\n- Clean.\n",
         encoding="utf-8",
@@ -628,6 +917,32 @@ def _seed_clean_hub(
     (base / "docs/ARCHITECTURE.md").write_text(
         "# Architecture\n\n## Topology\n\n"
         "```mermaid\nflowchart TB\n    A --> B\n```\n",
+        encoding="utf-8",
+    )
+    (base / "docs/COMPLIANCE_PACK.md").write_text(
+        "# Regulatory Compliance Pack\n\n"
+        "Engineering readiness evidence; not legal advice or certification.\n"
+        "See [Registry](DEFECTS_AND_CAPA.md) for closed CAPA records.\n"
+        "Separates SDLC controls from runtime operator oversight.\n\n"
+        "## Explicit Non-Claims\n- Neural weight proofs excluded.\n\n"
+        "## EU AI Act Article 9\n- Risk management.\n\n"
+        "## EU AI Act Article 12\n- Record-keeping.\n\n"
+        "## EU AI Act Article 14\n- Human oversight.\n\n"
+        "## EU AI Act Article 15\n- Robustness and cybersecurity.\n\n"
+        "## ISO/IEC 42001\n"
+        "- Clause 4 (Context), Clause 10 (Improvement), Annex A controls.\n\n"
+        "## SDLC vs. Runtime Operator Responsibility Matrix\n\n"
+        "| Control Area | SDLC Layer | Runtime Operator Layer |\n"
+        "| :--- | :--- | :--- |\n"
+        "| Human Oversight | HITL Git gate | Operational approvals |\n",
+        encoding="utf-8",
+    )
+    (base / "docs/releases/v0.10.2-retrospective.md").write_text(
+        "# Release v0.10.2 Retrospective\n\n"
+        "## Lessons Learned\n- Clean.\n\n"
+        "## Rejected Ideas\n- None.\n\n"
+        "## Unlucky Probe-Runs\n- None.\n\n"
+        "## Release Chat Digest\n- Closed.\n",
         encoding="utf-8",
     )
     (base / "docs/PRODUCT_GUIDE.md").write_text(
@@ -647,13 +962,19 @@ def _seed_clean_hub(
         encoding="utf-8",
     )
     for script_name in (
-        "scripts/create-audit-bundle.sh",
         "scripts/run_logged.sh",
         "scripts/run_isolated_audit.sh",
     ):
         (base / script_name).write_text(
             "#!/usr/bin/env bash\nexit 0\n", encoding="utf-8"
         )
+    (base / "scripts/create-audit-bundle.sh").write_text(
+        "#!/usr/bin/env bash\n"
+        "# Perspective 3: Goal-Traceability\n"
+        "# 7-Pillar Coverage Table\n"
+        "exit 0\n",
+        encoding="utf-8",
+    )
     for test_name in ("tests/test_profile_quality.py", "tests/test_run_logged.py"):
         (base / test_name).write_text("VALUE = 1\n", encoding="utf-8")
 
@@ -667,12 +988,17 @@ def _make_audit_shims(
     bin_dir: Path,
     auditor_home: Path,
     *,
+    auditor_user: str = "mock_auditor",
+    auditor_uid: int = 9999,
     agy_output: str = "# Audit Report: sample-repo\n\nAll checks clean.\n",
     agy_exit_code: int = 0,
     fail_sudo_cat: bool = False,
     sudo_log: Path | None = None,
 ) -> None:
     bin_dir.mkdir(parents=True, exist_ok=True)
+    real_id = shutil.which("id") or "/usr/bin/id"
+    real_stat = shutil.which("stat") or "/usr/bin/stat"
+    resolved_aud_home = auditor_home.resolve()
     log_line = (
         f'printf "%s %s %s %s\\n" "${{1:-}}" "${{2:-}}" "${{3:-}}" '
         f'"${{4:-}}" >> "{sudo_log}"\n'
@@ -694,10 +1020,32 @@ def _make_audit_shims(
         '  if [[ "$2" == nonexistent_* ]]; then\n'
         "    exit 2\n"
         "  fi\n"
-        f'  printf "%s:x:9999:9999::%s:/bin/bash\\n" "$2" "{auditor_home}"\n'
+        f'  printf "%s:x:{auditor_uid}:{auditor_uid}::%s:/bin/bash\\n" '
+        f'"$2" "{auditor_home}"\n'
         "  exit 0\n"
         "fi\n"
         "exit 2\n",
+    )
+    _make_executable(
+        bin_dir / "id",
+        "#!/usr/bin/env bash\n"
+        f'if [[ "${{1:-}}" == "-u" && "${{2:-}}" == "{auditor_user}" ]]; then\n'
+        f'  printf "%s\\n" "{auditor_uid}"\n'
+        "  exit 0\n"
+        "fi\n"
+        f'exec "{real_id}" "$@"\n',
+    )
+    _make_executable(
+        bin_dir / "stat",
+        "#!/usr/bin/env bash\n"
+        'if [[ "${1:-}" == "-c" && "${2:-}" == "%U" && -n "${3:-}" ]]; then\n'
+        '  target_real="$(readlink -f "$3" 2>/dev/null || echo "$3")"\n'
+        f'  if [[ "${{target_real}}" == "{resolved_aud_home}" ]]; then\n'
+        f'    printf "%s\\n" "{auditor_user}"\n'
+        "    exit 0\n"
+        "  fi\n"
+        "fi\n"
+        f'exec "{real_stat}" "$@"\n',
     )
     _make_executable(
         bin_dir / "sudo",
@@ -798,6 +1146,65 @@ def test_canonical_cluster_governance_invariants() -> None:
     ):
         refine = (ROOT / "docs/releases" / refine_name).read_text(encoding="utf-8")
         assert "## Next-Session Bootstrap Prompt" in refine
+
+
+def test_compliance_pack_dossier_structure_and_clauses(tmp_path: Path) -> None:
+    violations = validate_compliance_pack(ROOT)
+    assert violations == [], f"Compliance pack violations: {violations}"
+
+    comp_text = (ROOT / "docs/COMPLIANCE_PACK.md").read_text(encoding="utf-8")
+    for token in (
+        "DEFECTS_AND_CAPA.md",
+        "sandbox_init.compliance_pack",
+        "CAPA-008",
+        "CAPA-014",
+        "Z3",
+        "DuckDB",
+        "CycloneDX",
+        "Non-Claims",
+        "Clause 4",
+        "Clause 10",
+        "Annex A",
+    ):
+        assert token in comp_text, f"COMPLIANCE_PACK.md missing token: {token}"
+    _, fence_errors = _strip_fenced_blocks(comp_text)
+    assert fence_errors == [], f"COMPLIANCE_PACK.md fence errors: {fence_errors}"
+
+    # Verify strengthened validator rejects missing Non-Claims and ISO 42001 tokens
+    hub_dir = tmp_path / "comp_neg"
+    _seed_clean_hub(hub_dir)
+    comp_doc = hub_dir / "docs/COMPLIANCE_PACK.md"
+    stripped = (
+        comp_doc.read_text(encoding="utf-8")
+        .replace("Non-Claims", "Notes")
+        .replace("excluded", "noted")
+        .replace("Clause 4", "Section 4")
+        .replace("Clause 10", "Section 10")
+        .replace("Annex A", "Appendix A")
+    )
+    comp_doc.write_text(stripped, encoding="utf-8")
+    neg_violations = validate_compliance_pack(hub_dir)
+    assert any("COMPLIANCE_MISSING_NON_CLAIMS" in v for v in neg_violations)
+    assert any("ISO42001_CLAUSE_4" in v for v in neg_violations)
+    assert any("ISO42001_CLAUSE_10" in v for v in neg_violations)
+    assert any("ISO42001_ANNEX_A" in v for v in neg_violations)
+
+
+def test_v0102_retrospective_and_sdlc_freeze_invariants() -> None:
+    violations = validate_sdlc_freeze(ROOT)
+    assert violations == [], f"SDLC freeze violations: {violations}"
+
+    retro = (ROOT / "docs/releases/v0.10.2-retrospective.md").read_text(
+        encoding="utf-8"
+    )
+    for token in ("v0.10.2", "BUG-010", "BUG-014", "CAPA-014", "CAPA-015", "CAPA-016"):
+        assert token in retro, f"v0.10.2-retrospective.md missing token: {token}"
+    assert len(SEEDED_MUTATION_CASES) == 42
+
+
+def test_goal_traceability_standard_and_dual_demos() -> None:
+    violations = validate_goal_traceability(ROOT)
+    assert violations == [], f"Goal traceability violations: {violations}"
 
 
 def test_readme_cluster_links_and_mermaid() -> None:
@@ -1045,23 +1452,38 @@ def test_create_audit_bundle_standalone_filters_git_and_fences(
     ptext = prompts[0].read_text(encoding="utf-8")
     assert "directly to stdout" in ptext
     assert "has no `src/` directory" in ptext
+    assert "Perspective 3" in ptext
+    assert "7-Pillar Coverage Table" in ptext
 
-    # 3. Git worktree mode uses ls-files -z (spaced names) and skips untracked
+    # 3. Git worktree mode includes untracked non-ignored files, deduplicates
+    #    intent-to-add files, and skips gitignored files (BUG-015 / CAPA-017)
     if shutil.which("git") is not None:
         git_repo = tmp_path / "git-repo"
         (git_repo / "src").mkdir(parents=True)
         (git_repo / "docs").mkdir(parents=True)
+        (git_repo / ".gitignore").write_text("ignored_secret.py\n", encoding="utf-8")
         (git_repo / "src/app.py").write_text("APP = 1\n", encoding="utf-8")
         (git_repo / "README.md").write_text("# Git Repo\n", encoding="utf-8")
         (git_repo / "docs/my notes.md").write_text("# Spaced\n", encoding="utf-8")
         subprocess.run(["git", "init", "-q"], cwd=git_repo, check=True)
         subprocess.run(
-            ["git", "add", "src/app.py", "README.md", "docs/my notes.md"],
+            ["git", "add", ".gitignore", "src/app.py", "README.md", "docs/my notes.md"],
             cwd=git_repo,
             check=True,
         )
-        (git_repo / "untracked_secret.py").write_text(
-            "UNTRACKED_LEAK = 1\n", encoding="utf-8"
+        (git_repo / "docs/new_untracked.md").write_text(
+            "# Pre-Commit Untracked Doc\n", encoding="utf-8"
+        )
+        (git_repo / "docs/intent_to_add.md").write_text(
+            "# Intent To Add Doc\n", encoding="utf-8"
+        )
+        subprocess.run(
+            ["git", "add", "-N", "docs/intent_to_add.md"],
+            cwd=git_repo,
+            check=True,
+        )
+        (git_repo / "ignored_secret.py").write_text(
+            "IGNORED_LEAK = 1\n", encoding="utf-8"
         )
 
         gproc = subprocess.run(
@@ -1076,7 +1498,9 @@ def test_create_audit_bundle_standalone_filters_git_and_fences(
         gbtext = gbundle.read_text(encoding="utf-8")
         assert "### File: `src/app.py`" in gbtext
         assert "### File: `docs/my notes.md`" in gbtext
-        assert "UNTRACKED_LEAK" not in gbtext
+        assert "### File: `docs/new_untracked.md`" in gbtext
+        assert gbtext.count("### File: `docs/intent_to_add.md`") == 1
+        assert "IGNORED_LEAK" not in gbtext
         assert "actual code in `src/`" in gprompt.read_text(encoding="utf-8")
 
 
@@ -1239,7 +1663,7 @@ def test_isolated_audit_enforces_0700_before_bundle_generation(
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["HOME"] = str(dev_home)
     env["PROJECTS_ROOT"] = str(projects_root)
-    env["AUDITOR_USER"] = getpass.getuser()
+    env["AUDITOR_USER"] = "mock_auditor"
 
     proc = subprocess.run(
         [str(ROOT / "scripts/run_isolated_audit.sh"), "sample-repo", "--stage-only"],
@@ -1250,6 +1674,67 @@ def test_isolated_audit_enforces_0700_before_bundle_generation(
     )
     assert proc.returncode == 1
     assert "expected 700" in proc.stderr
+    assert not (sample_repo / "audits").exists()
+
+
+def test_isolated_audit_rejects_self_root_and_shared_home(tmp_path: Path) -> None:
+    dev_home = tmp_path / "dev_home"
+    auditor_home = tmp_path / "auditor_home"
+    projects_root = dev_home / "projects"
+    sample_repo = projects_root / "sample-repo"
+    sample_repo.mkdir(parents=True)
+    auditor_home.mkdir()
+    dev_home.chmod(0o700)
+    auditor_home.chmod(0o700)
+    (sample_repo / "README.md").write_text("# Sample\n", encoding="utf-8")
+
+    bin_dir = tmp_path / "shims"
+    # 1. Self-audit (AUDITOR_USER == CURRENT_USER) is rejected
+    _make_audit_shims(bin_dir, auditor_home)
+    env = os.environ.copy()
+    env["PATH"] = f"{bin_dir}:{env['PATH']}"
+    env["HOME"] = str(dev_home)
+    env["PROJECTS_ROOT"] = str(projects_root)
+    env["AUDITOR_USER"] = getpass.getuser()
+    self_proc = subprocess.run(
+        [str(ROOT / "scripts/run_isolated_audit.sh"), "sample-repo", "--stage-only"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert self_proc.returncode == 1
+    assert "self-audit is forbidden" in self_proc.stderr
+    assert not (sample_repo / "audits").exists()
+
+    # 2. Root auditor (id -u == 0) is rejected
+    _make_audit_shims(
+        bin_dir, auditor_home, auditor_user="mock_root", auditor_uid=0
+    )
+    env["AUDITOR_USER"] = "mock_root"
+    root_proc = subprocess.run(
+        [str(ROOT / "scripts/run_isolated_audit.sh"), "sample-repo", "--stage-only"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert root_proc.returncode == 1
+    assert "non-root user" in root_proc.stderr
+    assert not (sample_repo / "audits").exists()
+
+    # 3. Shared home directory (AUDITOR_HOME_REAL == HOME_REAL) is rejected
+    _make_audit_shims(bin_dir, dev_home, auditor_user="mock_auditor")
+    env["AUDITOR_USER"] = "mock_auditor"
+    shared_proc = subprocess.run(
+        [str(ROOT / "scripts/run_isolated_audit.sh"), "sample-repo", "--stage-only"],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert shared_proc.returncode == 1
+    assert "must differ from developer HOME" in shared_proc.stderr
     assert not (sample_repo / "audits").exists()
 
 
@@ -1285,7 +1770,7 @@ def test_isolated_audit_stage_only_and_execute_with_shims(tmp_path: Path) -> Non
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["HOME"] = str(dev_home)
     env["PROJECTS_ROOT"] = str(projects_root)
-    env["AUDITOR_USER"] = getpass.getuser()
+    env["AUDITOR_USER"] = "mock_auditor"
 
     # 1. --stage-only with spaces & quotes in paths: execute printed cmds via bash
     stage_proc = subprocess.run(
@@ -1393,7 +1878,7 @@ def test_isolated_audit_failure_modes_clean_up_and_leave_no_zero_byte_report(
     env["PATH"] = f"{bin_dir}:{env['PATH']}"
     env["HOME"] = str(dev_home)
     env["PROJECTS_ROOT"] = str(projects_root)
-    env["AUDITOR_USER"] = getpass.getuser()
+    env["AUDITOR_USER"] = "mock_auditor"
 
     # 1. Non-zero agy exit cleans inbox/outbox and writes zero report files
     _make_audit_shims(bin_dir, auditor_home, agy_output="", agy_exit_code=42)
@@ -1485,6 +1970,22 @@ SEEDED_MUTATION_CASES: tuple[tuple[str, str, str], ...] = (
     ("unbalanced_fence", "markdown", "FENCE_ERROR"),
     ("stale_count_parity_changelog", "counts", "COUNT_PARITY_MISMATCH"),
     ("stale_count_parity_readme", "counts", "COUNT_PARITY_MISMATCH"),
+    ("missing_compliance_pack_doc", "compliance", "MISSING_COMPLIANCE_PACK"),
+    ("compliance_missing_eu_ai_act_art14", "compliance", "COMPLIANCE_MISSING_CLAUSE"),
+    ("compliance_missing_iso42001", "compliance", "COMPLIANCE_MISSING_CLAUSE"),
+    ("compliance_overclaims_legal_certification", "compliance", "COMPLIANCE_OVERCLAIM"),
+    (
+        "compliance_missing_responsibility_matrix",
+        "compliance",
+        "COMPLIANCE_MISSING_RESPONSIBILITY_MATRIX",
+    ),
+    ("compliance_broken_relative_link", "compliance", "BROKEN_LINK"),
+    ("missing_v0102_retrospective", "sdlc_freeze", "MISSING_V0102_RETROSPECTIVE"),
+    ("missing_goal_traceability_matrix", "goals", "GOAL_MISSING_MATRIX"),
+    ("missing_business_demo_track", "goals", "GOAL_MISSING_BUSINESS_DEMO"),
+    ("missing_architect_demo_track", "goals", "GOAL_MISSING_ARCHITECT_DEMO"),
+    ("jargon_leak_in_business_demo", "goals", "GOAL_BUSINESS_DEMO_JARGON"),
+    ("audit_prompt_missing_perspective_3", "goals", "GOAL_AUDIT_PROMPT_GAP"),
 )
 
 
@@ -1499,15 +2000,18 @@ def test_hub_validators_catch_seeded_counterexamples(
     expected_token: str,
 ) -> None:
     hub_dir = tmp_path / "hub"
-    _seed_clean_hub(hub_dir, collected_tests=60, mutation_count=30)
+    _seed_clean_hub(hub_dir, collected_tests=60, mutation_count=42)
     assert scan_hygiene(hub_dir) == []
     assert validate_changelog(hub_dir) == []
     assert validate_registry(hub_dir) == []
     assert validate_markdown_structure(hub_dir) == []
     assert (
-        validate_count_parity(hub_dir, collected_tests=60, mutation_count=30)
+        validate_count_parity(hub_dir, collected_tests=60, mutation_count=42)
         == []
     )
+    assert validate_compliance_pack(hub_dir) == []
+    assert validate_sdlc_freeze(hub_dir) == []
+    assert validate_goal_traceability(hub_dir) == []
 
     cyr_sample = "\u041f\u0440\u043e\u0432\u0435\u0440\u043a\u0430"
     home_leak = "/" + "home/" + "alice"
@@ -1711,9 +2215,95 @@ def test_hub_validators_catch_seeded_counterexamples(
     elif defect_name == "stale_count_parity_readme":
         rm_path = hub_dir / "README.md"
         rm_text = rm_path.read_text(encoding="utf-8").replace(
-            "`30` parametrized seeded defect", "`12` parametrized seeded defect"
+            "`42` parametrized seeded defect", "`12` parametrized seeded defect"
         )
         rm_path.write_text(rm_text, encoding="utf-8")
+    elif defect_name == "missing_compliance_pack_doc":
+        (hub_dir / "docs/COMPLIANCE_PACK.md").unlink()
+    elif defect_name == "compliance_missing_eu_ai_act_art14":
+        (hub_dir / "docs/COMPLIANCE_PACK.md").write_text(
+            "# Compliance Pack\n\n"
+            "Engineering readiness evidence; not legal certification.\n"
+            "SDLC vs runtime operator boundary.\n"
+            "- EU AI Act Article 9\n"
+            "- EU AI Act Article 12\n"
+            "- EU AI Act Article 15\n"
+            "- ISO/IEC 42001\n",
+            encoding="utf-8",
+        )
+    elif defect_name == "compliance_missing_iso42001":
+        (hub_dir / "docs/COMPLIANCE_PACK.md").write_text(
+            "# Compliance Pack\n\n"
+            "Engineering readiness evidence; not legal certification.\n"
+            "SDLC vs runtime operator boundary.\n"
+            "- EU AI Act Article 9\n"
+            "- EU AI Act Article 12\n"
+            "- EU AI Act Article 14\n"
+            "- EU AI Act Article 15\n",
+            encoding="utf-8",
+        )
+    elif defect_name == "compliance_overclaims_legal_certification":
+        (hub_dir / "docs/COMPLIANCE_PACK.md").write_text(
+            "# Compliance Pack\n\n"
+            "This cluster is legally certified and guarantees legal compliance.\n"
+            "Engineering readiness; SDLC vs runtime operator boundary.\n"
+            "- EU AI Act Article 9\n"
+            "- EU AI Act Article 12\n"
+            "- EU AI Act Article 14\n"
+            "- EU AI Act Article 15\n"
+            "- ISO/IEC 42001\n",
+            encoding="utf-8",
+        )
+    elif defect_name == "compliance_missing_responsibility_matrix":
+        (hub_dir / "docs/COMPLIANCE_PACK.md").write_text(
+            "# Compliance Pack\n\n"
+            "Engineering readiness evidence; not legal certification.\n"
+            "Separates SDLC controls from runtime operator duties.\n"
+            "- EU AI Act Article 9\n"
+            "- EU AI Act Article 12\n"
+            "- EU AI Act Article 14\n"
+            "- EU AI Act Article 15\n"
+            "- ISO/IEC 42001\n",
+            encoding="utf-8",
+        )
+    elif defect_name == "compliance_broken_relative_link":
+        comp_path = hub_dir / "docs/COMPLIANCE_PACK.md"
+        comp_text = comp_path.read_text(encoding="utf-8")
+        comp_path.write_text(
+            comp_text + "\nSee [Broken](DOES_NOT_EXIST.md).\n",
+            encoding="utf-8",
+        )
+    elif defect_name == "missing_v0102_retrospective":
+        (hub_dir / "docs/releases/v0.10.2-retrospective.md").unlink()
+    elif defect_name == "missing_goal_traceability_matrix":
+        rm_path = hub_dir / "README.md"
+        rm_txt = rm_path.read_text(encoding="utf-8").replace(
+            "## Goal-Traceability Matrix", "## Notes"
+        )
+        rm_path.write_text(rm_txt, encoding="utf-8")
+    elif defect_name == "missing_business_demo_track":
+        rm_path = hub_dir / "README.md"
+        rm_txt = rm_path.read_text(encoding="utf-8").replace(
+            "### Demo Track A: Business / Hiring Manager", "### Overview Notes"
+        )
+        rm_path.write_text(rm_txt, encoding="utf-8")
+    elif defect_name == "missing_architect_demo_track":
+        rm_path = hub_dir / "README.md"
+        rm_txt = rm_path.read_text(encoding="utf-8").replace(
+            "### Demo Track B: Technical / Systems Architect", "### Extra Commands"
+        )
+        rm_path.write_text(rm_txt, encoding="utf-8")
+    elif defect_name == "jargon_leak_in_business_demo":
+        rm_path = hub_dir / "README.md"
+        rm_txt = rm_path.read_text(encoding="utf-8").replace(
+            "without external API costs.",
+            "without external API costs (see CR-032 / CAPA-018).",
+        )
+        rm_path.write_text(rm_txt, encoding="utf-8")
+    elif defect_name == "audit_prompt_missing_perspective_3":
+        (hub_dir / "scripts/create-audit-bundle.sh").write_text(
+            "#!/usr/bin/env bash\nexit 0\n", encoding="utf-8"
+        )
 
     if validator_name == "hygiene":
         violations = scan_hygiene(hub_dir)
@@ -1723,8 +2313,14 @@ def test_hub_validators_catch_seeded_counterexamples(
         violations = validate_registry(hub_dir)
     elif validator_name == "counts":
         violations = validate_count_parity(
-            hub_dir, collected_tests=60, mutation_count=30
+            hub_dir, collected_tests=60, mutation_count=42
         )
+    elif validator_name == "compliance":
+        violations = validate_compliance_pack(hub_dir)
+    elif validator_name == "sdlc_freeze":
+        violations = validate_sdlc_freeze(hub_dir)
+    elif validator_name == "goals":
+        violations = validate_goal_traceability(hub_dir)
     else:
         violations = validate_markdown_structure(hub_dir)
 

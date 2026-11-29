@@ -83,7 +83,9 @@ compute_fence() {
 
 list_bundle_files() {
   if [[ "${IS_GIT_WORKTREE}" -eq 1 ]]; then
-    git -c core.quotepath=false ls-files -z | LC_ALL=C sort -z | while IFS= read -r -d '' rel; do
+    git -c core.quotepath=false ls-files -z --cached --others --exclude-standard \
+      | LC_ALL=C sort -zu \
+      | while IFS= read -r -d '' rel; do
       [[ -f "${rel}" ]] || continue
       if is_excluded_path "${rel}"; then
         continue
@@ -109,7 +111,9 @@ list_bundle_files() {
 list_tree_entries() {
   if [[ "${IS_GIT_WORKTREE}" -eq 1 ]]; then
     echo "."
-    git -c core.quotepath=false ls-files -z | LC_ALL=C sort -z | while IFS= read -r -d '' rel; do
+    git -c core.quotepath=false ls-files -z --cached --others --exclude-standard \
+      | LC_ALL=C sort -zu \
+      | while IFS= read -r -d '' rel; do
       [[ -e "${rel}" ]] || continue
       if is_excluded_path "${rel}"; then
         continue
@@ -117,7 +121,7 @@ list_tree_entries() {
       printf './%s\n' "${rel}"
     done
   else
-    find . -maxdepth 4 \
+    find . \
       \( -path './.git' -o -path './audits' -o -path './logs' -o -path './data' \
          -o -path './.venv' -o -path './venv' -o -path './htmlcov' \
          -o -name '__pycache__' -o -name '.mypy_cache' -o -name '.pytest_cache' \
@@ -161,7 +165,7 @@ fi
 cat << END_PROMPT > "${PROMPT_FILE}"
 You are reviewing a public GitHub repository bundle attached to this message. You have zero prior context about the author or the project ecosystem.
 
-Perform a strict, objective audit from two distinct perspectives. Skip introductory pleasantries, praise, and filler—go straight to findings.
+Perform a strict, objective audit from three distinct perspectives. Skip introductory pleasantries, praise, and filler—go straight to findings.
 
 ### Deliverable Requirement
 In automated CLI mode (such as \`agy --mode plan --output-format text\`), output the complete Markdown audit report directly to stdout starting with \`# Audit Report: ${PROJ} (${REPORT_NAME})\` so the runner can capture it verbatim into \`${REPORT_NAME}\`. When running interactively in a file-capable UI, deliver the complete Markdown report as \`${REPORT_NAME}\`.
@@ -177,6 +181,18 @@ Assume you are evaluating the author as a candidate for a Senior AI QA / Systems
 1. **Marketing-to-Code Drift:** Cross-check every architectural, formal-verification, or compliance claim in the documentation (e.g., neuro-symbolic invariants, Z3/SMT verification, schema enforcement, regulatory standards) against ${CODE_SCOPE_TEXT}. Flag any stubs, dead code, overstated claims, or unverified guarantees.
 2. **Test Suite Rigor:** Evaluate whether \`tests/\` actually verify business invariants, concurrency/failure edge cases, and negative paths, or mostly test trivial happy-path scaffolding.
 3. **Top-3 Blockers:** Identify the 3 most critical issues in documentation, architecture, or code quality that would prevent you from advancing this candidate or approving this repository for a \`v1.0.0\` release.
+
+### Perspective 3: Goal-Traceability & External-Audience Readiness (\`CAPA-018\`)
+Verify all 7 mandatory pillars across the repository's public documentation (\`README.md\`, \`docs/ENGINEERING_PROFILE.md\`, \`docs/ARCHITECTURE.md\`, and hub \`docs/PRODUCT_GUIDE.md\` / \`docs/COMPLIANCE_PACK.md\` if present):
+1. **Explicit Business & Technical Goals:** Clear problem statement, target persona, and guaranteed formal invariant.
+2. **Implicit Constraints & Non-Claims:** Hardware/RAM budgets, zero-cost/local-first bounds, and regulatory/safety non-claims (mock vs. live, SDLC vs. runtime operator, legal/GDPR boundaries).
+3. **Success Criteria:** Quantifiable pass/fail exit gates (\`SAT\`/\`UNSAT\`, recall/latency thresholds, false-\`SAT\` escape rate, hygiene/release gates).
+4. **Risks & Concrete Mitigations:** Failure modes paired with deterministic mitigations (\`Z3\`, \`Pydantic v2\`, \`btree_gist\`, \`CEGIS\`, \`CAPA\` gates).
+5. **Tests & Metrics:** Explicit traceability from risks and criteria to \`PyTest\`, \`Hypothesis\`, \`Z3\`, seeded mutations, and empirical benchmarks.
+6. **External Demo Scenario — Business / Hiring Manager Track:** Concise, jargon-free ROI and risk-reduction walkthrough with zero internal \`CR-NNN\`/\`BUG-NNN\`/\`CAPA-NNN\`/\`FEAT-NNN\` leakage.
+7. **External Demo Scenario — Technical / Systems Architect Track:** Deep, reproducible CLI/MCP/Docker/Z3/DB walkthrough with concrete runnable commands and expected formal evidence.
+
+Include a compact **7-Pillar Coverage Table** (\`Pillar | Status (Pass / Partial / Fail) | Evidence / Gap\`) in \`${REPORT_NAME}\`, and flag any missing pillar, broken Goal -> Risk -> Mitigation -> Test traceability link, or jargon-heavy Business demo track.
 
 ### Output Format inside \`${REPORT_NAME}\`
 Report every finding using this exact structure:

@@ -1,4 +1,4 @@
-# `project-name`
+# `example-ops`
 
 > Neuro-symbolic domain verification harness and local-first `FastMCP` server (`v0.1.0`).
 
@@ -18,16 +18,19 @@ For detailed component specifications, see [docs/ARCHITECTURE.md](docs/ARCHITECT
 
 ## Quickstart & Verification
 ```bash
-uv venv && uv pip install -e ".[dev]"
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"
 .venv/bin/ruff check src tests
 .venv/bin/mypy src tests --strict
 .venv/bin/pytest -v -m "not integration"
 ```
 
+Active GitHub Actions CI is committed directly at `.github/workflows/ci.yml` (`CAPA-015`) with standalone PEP 610 `CycloneDX` SBOM sanitization (`CAPA-007`).
+
 ## Limitations, Risks & Threat Model
 - **Offline Mock vs. Live Stochastic Inference:** Offline CI suites (`-m "not integration"`) verify `Pydantic v2` boundary contracts, `Z3` solver soundness, and `DuckDB` persistence via deterministic `httpx.MockTransport` fixtures; live local `Ollama` inference remains probabilistic and may fail closed (`converged=False`) when `max_iters` is reached.
 - **Bounded Domain Scope:** Formal proofs hold strictly within the modeled domain invariants and finite capacity/time assumptions; unmodeled external state transitions require explicit schema extensions.
-- **Local-First Resource Envelope:** Designed for single-node/dual-node Linux workstations without external cloud dependencies; high-concurrency workloads require appropriate `DuckDB` connection locking.
+- **Local-First Resource Envelope:** Designed for single-node/dual-node Linux workstations without external cloud dependencies at runtime; high-concurrency workloads require appropriate `DuckDB` connection locking.
 
 ## Governance & Traceability
 Release history is tracked in [CHANGELOG.md](CHANGELOG.md) and synchronized with the cluster Single Source of Truth in [`spanskikh/spanskikh`](https://github.com/spanskikh/spanskikh).
