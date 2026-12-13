@@ -1,6 +1,6 @@
-# Business Product & Practical Use-Case Guide (`v1.0.0`)
+# Business Product & Practical Use-Case Guide (`v1.0.0` + `telemetry-ops` `v0.1.0`)
 
-Practical executive and operator guide explaining what business problems the five products in the `spanskikh` neuro-symbolic cluster (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`) and their unified `FastMCP` `stdio` Supervisor/Worker pipeline solve today, the operational risks they prevent, how each stakeholder workflow is verified by the automated **End-to-End Business UAT Suite (`UAT-1..UAT-6`, `CR-031`, `CR-035`)**, and how engineering managers and operators run them standalone offline (`FEAT-011`) or against a local two-node cluster.
+Practical executive and operator guide explaining what business problems the six products in the `spanskikh` neuro-symbolic cluster (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` synchronized at `v1.0.0`, plus 6th public product `telemetry-ops` at `v0.1.0` under `CR-042` / `FEAT-016`) and the `v1.0.0` 5-hop `FastMCP` `stdio` Supervisor/Worker showcase (`19` baseline tools; `23` disjoint cluster tools including `telemetry-ops`) solve today, the operational risks they prevent, how stakeholder workflows are verified by the automated **End-to-End Business UAT Suite (`UAT-1..UAT-6`, `CR-031`, `CR-035`)** and `telemetry-ops` formal/chaos suites, and how engineering managers and operators run them standalone offline (`FEAT-011`) or against a local cluster / edge broker.
 
 ---
 
@@ -17,9 +17,9 @@ The `spanskikh` product suite mitigates these runtime failure modes by treating 
 
 ---
 
-## 2. Synthetic Multi-MCP Orchestration Showcase (`v1.0.0`)
+## 2. Synthetic Multi-MCP Orchestration Showcase (`v1.0.0` 5-Hop Showcase, `19` Tools)
 
-> **Standalone Products vs. Synthetic Showcase:** The five repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`) serve **separate operational domains** and run independently. The 5-hop chain below is a **synthetic multi-MCP orchestration showcase** (`sandbox_init.orchestrator`) built to demonstrate cross-repository `FastMCP` `stdio` composition, 19-tool namespace disjointness, fail-closed `UNSAT` short-circuiting, and W3C `trace_id` propagation across independent worker servers.
+> **Standalone Products vs. Synthetic Showcase:** The six product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`) serve **separate operational domains** and run independently. The 5-hop chain below is the **`v1.0.0` synthetic multi-MCP orchestration showcase** (`sandbox_init.orchestrator`, `19` disjoint tools) built to demonstrate cross-repository `FastMCP` `stdio` composition, fail-closed `UNSAT` short-circuiting, and W3C `trace_id` propagation across independent worker servers. **F1: `telemetry-ops` (`v0.1.0`, PUBLIC)** adds `4` disjoint `telemetry_*` tools (`23` tools cluster-wide) and runs standalone today; Hop-6 onboarding into `sandbox-init` is tracked as the follow-up sprint.
 
 ```mermaid
 flowchart LR
@@ -44,6 +44,7 @@ flowchart LR
 | **C1: `interview-ops`** | Executive Recruiting, HR Tailoring & RFP Proposal Grounding | Eliminates fabricated candidate skills sneaked in from job descriptions (`BUG-007`), hyphenated compound skill bypasses (`BUG-012`), inverted or forged tenure dates, and unconverged proposal leaks while transparently reporting skill gaps. | Hybrid `pgvector` + `tsvector` `RRF` retrieval (plus offline `InMemoryHybridEngine`), Pydantic `start_year <= end_year`, Z3 referential/chronological/hyphen-safe lexical guards (`BUG-007`, `BUG-012`), indexed `unsat_core()`, and fail-closed MCP output (`proposal=None` on non-convergence). | **`v1.0.0` Offline:** `51` offline tests green (`100%` of tested fabricated skills/years blocked; verified by **`UAT-3`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `2/2` live tests executed and passed (`EXIT_CODE: 0`); live `pgvector` RRF query benchmark (pre-computed embeddings): `Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 75.41 ms`. |
 | **D1: `hostel-ops`** | Hospitality Check-In Operations, Housekeeping & Accounting | Prevents double-booked beds under concurrent check-ins, check-ins into uncleaned rooms (`BUG-006`), cross-bed state-binding bypasses / audit spoofing (`BUG-010`), and unbalanced financial ledger postings. | Z3 zero-sum triple-entry conservation (`sum == 0`), authoritative DB `clean_state` gate (`BUG-006`), cross-bed `expected_bed_id` binding (`BUG-010`), iterative `solver.unsat_core()` (`BUG-011`), rejected check-in DuckDB `event_audit_log` persistence, optimistic SQL `WHERE bed_id = %s AND clean_state = 'CLEAN'`, and PostgreSQL `btree_gist` (`23P01`). | **`v1.0.0` Offline:** `47` offline tests green (`100%` balanced ledger transactions; rejected check-in audit persistence verified; verified by **`UAT-4`**). **`v0.10.2` Live (`@pytest.mark.integration`):** `2/2` live tests executed and passed (`EXIT_CODE: 0`), verifying `FOR UPDATE` + `btree_gist` `ExclusionViolation` (`23P01`, `0.0%` double-booking escape) on `rhino` (`CAPA-001` satisfied; `8/8` live cluster tests passed). |
 | **E1: `logistics-ops`** | Warehouse Inbound, Cross-Border Customs & Multi-Carrier PUDO Fulfillment | Prevents unsafe bin placements (cold-chain, weight/volume, chemical-food, heavy-fragile), hallucinated HS/TARIC codes or non-100% textile/battery declarations, disrupted/cyclic carrier routes, and out-of-order partner webhook corruption (`FEAT-013` / `CR-035`). | Exact `Decimal`/`z3.RealVal` + `label_vars` `unsat_core()` proofs across warehouse slotting, HS/TARIC customs, and 6-carrier 320-PUDO MTZ routing (`< 500 ms` p95), 14-state DAG FSM with `event_id` deduplication, thread-locked `DuckDBAuditStore`, and PEP 610 SBOM (`rhino` `db_ram_gb=1, reserve_gb=3`). | **`v1.0.0` Offline:** `425` offline tests green (`0.0%` false-`SAT` across warehouse, customs, and 320-PUDO routing `Hypothesis` suites; `100%` webhook idempotency; `7/7` disjoint `FastMCP` tools; verified by **`UAT-6`**). |
+| **F1: `telemetry-ops`** | Industrial AIoT Cold-Chain Induction & Sorter Cell Safety | Prevents undetected cumulative cold-chain spoilage excursions, belt kinematic anomalies, simultaneous pneumatic diverter gate firing (`< 150 ms`), clock-skew corruption (`> 500 ms`), and out-of-order edge patch loss (`FEAT-016` / `CR-042`). | Explicit-presence `Protobuf Edition 2023`, `Pydantic v2` (`allow_inf_nan=False`), `DuckDB` bitemporal `[valid_from_ms, valid_to_ms)` graph ledger with `batch_id` idempotency, `Z3` SMT safety proofs (`INV-01..04`, `250 ms` timeout, minimal `unsat_core`), fail-closed action precedence (`EMERGENCY_HALT` > `QUARANTINE_DIVERT` > `BYPASS_HOLDING_LOOP` > `ROUTE_NORMAL`), and `Hypothesis` seeded chaos. | **`v0.1.0` PUBLIC (tag `ee89d9e`, `main` `e6f9a5c`, CI `49130037953`):** `35` offline + `1` live `Mosquitto 2.0`/gRPC integration test green (`0` `ruff`/`mypy --strict` errors across `19` files; `4/4` disjoint `telemetry_*` tools; `release_audit --target-version 0.1.0 --check-sdlc --check-goals` passed; `0` brand-sanity hits; Hop-6 onboarding in follow-up sprint). |
 
 ---
 
@@ -134,9 +135,25 @@ flowchart LR
 
 ---
 
-## 4. Unified Multi-Agent Supervisor Workflow, Observability, Red-Teaming & Business UAT (`CR-025`, `CR-029..CR-031`, `CR-035`)
+### 3.6 `telemetry-ops` — AIoT Edge Telemetry & Neuro-Symbolic Cold-Chain Sorter Cell Verifier (`v0.1.0`, PUBLIC)
 
-Since `v0.10.0` (and expanded to 5 product hops in `v1.0.0` via `CR-035`), `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), a deterministic 30-case adversarial payload regression suite across 6 families (`CR-030`, `CR-035`), and an executable End-to-End Business UAT suite (`UAT-1..UAT-6`, `CR-031`, `CR-035`):
+- **Who Uses It:** Industrial AIoT Engineers, Warehouse Automation Leads, and AI QA / Systems Architects.
+- **Business Problem:** In automated chilled and frozen sortation cells, network jitter, clock drift, jammed diverter gates, or brief refrigeration spikes cause naive threshold scripts to either miss cumulative thermal spoilage excursions or trigger adjacent pneumatic diverter gates simultaneously—resulting in spoiled perishable inventory and mechanical lane jams.
+- **Practical Workflow (`CR-042` / `FEAT-016`, Standalone `v0.1.0`; Hop-6 `sandbox-init` Onboarding Tracked in Follow-Up Sprint):**
+  1. **Input:** Binary `Protobuf Edition 2023` `CellTelemetryEnvelope` frames (`TelemetryFrame`, `ToteEvent`, `GraphPatchBatch`) arriving over localhost `Eclipse Mosquitto 2.0` MQTT (`telemetry/<cell_id>/+` on `127.0.0.1:18883`) and async bidirectional `gRPC` (`CellControlService.StreamCellControl`), or read-only offline inspection snapshots via the `FastMCP` `stdio` server (`telemetry_ops.mcp_server`).
+  2. **Deterministic Verification (`Protobuf Edition 2023` + `Pydantic v2` + `DuckDB` Bitemporal Ledger + `Z3` SMT + `Hypothesis` Seeded Chaos):**
+     - **Explicit-Presence Wire Contracts:** `Protobuf Edition 2023` (`features.field_presence = EXPLICIT`) and immutable `Pydantic v2` models (`frozen=True`, `allow_inf_nan=False`) enforce `HasField` presence and reject `*_UNSPECIFIED` enums so missing sensor readings never silently default to `0.0 C`.
+     - **Bitemporal Graph Ledger (`DuckDB`):** Tracks half-open `[valid_from_ms, valid_to_ms)` intervals alongside ingestion timestamps (`tx_ts_ms`), supporting non-destructive retroactive interval splitting for late-arriving edge patches and `100%` `batch_id` idempotency.
+     - **Formal Cyber-Physical Safety Proofs (`Z3` SMT, `250 ms` Timeout):** Proves `INV-01..04` (`CHILLED` `[0.0, 4.0] C` <= `120 s` excursion budget, `FROZEN` `[-25.0, -18.0] C` <= `90 s`, conveyor belt speed `[0.4, 1.8] m/s`, pneumatic diverter interlock deadtime `>= 150 ms`, and clock skew `<= 500 ms`), extracting minimal `unsat_core` symbols and enforcing strict fail-closed action precedence (`EMERGENCY_HALT` > `QUARANTINE_DIVERT` > `BYPASS_HOLDING_LOOP` > `ROUTE_NORMAL` > `HEARTBEAT_OK`).
+     - **Seeded Chaos & Live Broker Verification (`CI run 49130037953`):** Isolated-PRNG `FaultInjector` (`Hypothesis`) proves `100%` bit-identical deterministic command streams and `0.0%` false-`SAT` escapes across `35` offline tests, paired with `1/1` live `@pytest.mark.integration` `Mosquitto 2.0` (`127.0.0.1:18883`) -> `gRPC` -> `Z3` -> `MQTT` roundtrip test (`0` `ruff` / `mypy --strict` errors across `19` files, `release_audit --target-version 0.1.0 --check-sdlc --check-goals` passed, `0` brand-sanity hits).
+  3. **Business Outcome:** Compliant totes flow uninterrupted (`ROUTE_NORMAL`), totes exceeding thermal budgets divert automatically to Quarantine Gate 3 (`QUARANTINE_DIVERT`), jammed gates reroute to the holding loop (`BYPASS_HOLDING_LOOP`), and interlock or clock-skew faults halt the cell fail-closed (`EMERGENCY_HALT`) with full bitemporal auditability.
+- **Exposed `FastMCP` `stdio` Tools (`4` Disjoint `telemetry_*` Tools -> `23` Cluster-Wide):** `telemetry_get_cell_topology`, `telemetry_verify_cell_state`, `telemetry_query_bitemporal_state`, `telemetry_run_chaos_simulation`.
+
+---
+
+## 4. Unified Multi-Agent Supervisor Workflow (`v1.0.0` 5-Hop Showcase), Observability, Red-Teaming & Business UAT (`CR-025`, `CR-029..CR-031`, `CR-035`)
+
+Since `v0.10.0` (and expanded to 5 product hops in `v1.0.0` via `CR-035`), `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), a deterministic 30-case adversarial payload regression suite across 6 families (`CR-030`, `CR-035`), and an executable End-to-End Business UAT suite (`UAT-1..UAT-6`, `CR-031`, `CR-035`). This showcase exercises the `v1.0.0` 5-hop baseline (`19` disjoint tools); onboarding `telemetry-ops` (`v0.1.0`, `4` `telemetry_*` tools -> `23` cluster-wide) as Hop 6 is tracked for the follow-up sprint:
 
 1. **Hop 1 (`sandbox-init` -> `check_cluster_plan`):** Confirms cluster RAM capacity and anti-affinity invariants are `SAT` before launching domain workloads.
 2. **Hop 2 (`abstract-ops` -> `audit_policy_ruleset`):** Verifies the active access-control and underwriting rule-set is conflict-free and enforces MFA (`SAT`).
@@ -204,6 +221,15 @@ PYTHONPATH=src .venv/bin/python -m logistics_ops.mcp_server --offline-demo
 # Or via Docker Compose:
 docker compose run --rm logistics python -m logistics_ops.mcp_server --offline-demo
 
+# F1: telemetry-ops — AIoT cold-chain sorter cell Z3, bitemporal & chaos verification (v0.1.0, PUBLIC)
+git clone https://github.com/spanskikh/telemetry-ops.git ~/projects/telemetry-ops
+cd ~/projects/telemetry-ops
+uv sync --locked
+uv run ruff check src tests && uv run mypy src tests --strict
+uv run pytest -v -m "not integration"
+# Optional live Mosquitto 2.0 (127.0.0.1:18883) -> gRPC -> Z3 integration test:
+docker compose up -d && uv run pytest -v -m integration && docker compose down
+
 # A1: sandbox-init — Standalone single-repo Z3 capacity verifier & offline test suite
 git clone https://github.com/spanskikh/sandbox-init.git ~/projects/sandbox-init
 cd ~/projects/sandbox-init
@@ -217,9 +243,9 @@ PYTHONPATH=src .venv/bin/python -c \
 docker compose run --rm verifier pytest -v -m "not integration"
 ```
 
-### 5.2 Multi-Repo Orchestration Demo (Requires All 5 Sibling Repositories)
+### 5.2 Multi-Repo Orchestration Demo (`v1.0.0` 5-Hop Showcase — Requires the 5 `v1.0.0` Sibling Repositories)
 
-Once **all five** product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`) are cloned as siblings under `~/projects/` with their `.venv` environments installed in Section 5.1, run the synthetic 5-hop `FastMCP` `stdio` Supervisor/Worker chain:
+Once **all five** `v1.0.0` product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`) are cloned as siblings under `~/projects/` with their `.venv` environments installed in Section 5.1, run the synthetic `v1.0.0` 5-hop `FastMCP` `stdio` Supervisor/Worker chain (`19` disjoint tools; Hop-6 onboarding for `telemetry-ops` is tracked for the follow-up sprint):
 
 ```bash
 cd ~/projects/sandbox-init
@@ -232,8 +258,8 @@ docker compose up --build
 
 | Scope | Required Services, Tools & Paths | Environment Variables / Config Files |
 | :--- | :--- | :--- |
-| **Offline Control Plane** (`run_business_uat.sh`, `run_supervisor_chain.sh`, `run_redteam_gate.sh`, `run_release_audit.sh`, `sanitize_sbom.sh`) | Sibling checkouts under `~/projects/{spanskikh,sandbox-init,abstract-ops,interview-ops,hostel-ops,logistics-ops}`, Python `>= 3.12` `.venv` per repo (`pip install -e ".[dev]"`), `cyclonedx-py` (installed with `[dev]` in product repos for SBOM generation). | `PAGER=cat GIT_PAGER=cat GH_PAGER=cat`; optional `AUDIT_DB_PATH`, `PYTHON_BIN`. |
-| **Live Two-Node Cluster** (`run_integration.sh`, `@pytest.mark.integration`, `--live`) | Local `Ollama` daemon (`127.0.0.1:11434`) with `qwen2.5-coder:7b` (`~5.07 GiB`) and `nomic-embed-text`; `PostgreSQL` with `pgvector` + `btree_gist` reachable via SSH tunnel (`127.0.0.1:15432`). | `OLLAMA_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default `qwen2.5-coder:7b`), `POSTGRES_DSN` in repo `.env` (never committed). |
+| **Offline Control Plane** (`run_business_uat.sh`, `run_supervisor_chain.sh`, `run_redteam_gate.sh`, `run_release_audit.sh`, `sanitize_sbom.sh`) | Sibling checkouts under `~/projects/{spanskikh,sandbox-init,abstract-ops,interview-ops,hostel-ops,logistics-ops}` (`v1.0.0` 6-repo cluster) plus `~/projects/telemetry-ops` (`v0.1.0` standalone via `uv sync --locked`), Python `>= 3.12` `.venv` per repo (`pip install -e ".[dev]"` or `uv`), `cyclonedx-py` (installed with `[dev]` in `v1.0.0` product repos for SBOM generation). | `PAGER=cat GIT_PAGER=cat GH_PAGER=cat`; optional `AUDIT_DB_PATH`, `PYTHON_BIN`. |
+| **Live Two-Node Cluster & Edge Broker** (`run_integration.sh`, `@pytest.mark.integration`, `--live`) | Local `Ollama` daemon (`127.0.0.1:11434`) with `qwen2.5-coder:7b` (`~5.07 GiB`) and `nomic-embed-text`; `PostgreSQL` with `pgvector` + `btree_gist` reachable via SSH tunnel (`127.0.0.1:15432`); local `Eclipse Mosquitto 2.0` (`127.0.0.1:18883` via `telemetry-ops/docker-compose.yml`) for `telemetry-ops` live MQTT/gRPC integration tests. | `OLLAMA_URL` (default `http://127.0.0.1:11434`), `OLLAMA_MODEL` (default `qwen2.5-coder:7b`), `POSTGRES_DSN` in repo `.env` (never committed). |
 | **Agentic SDLC & `CAPA-014` Audit** (`agy mcp list`, `spanskikh/scripts/run_isolated_audit.sh`) | Antigravity CLI (`agy` v1.5.13), `~/projects/{GEMINI.md,AGENTS.md}` symlinks to `spanskikh/GEMINI.md`; for isolated audits: dedicated OS user `auditor` with `sudo` access, `chmod 700` on developer `$HOME` and `~auditor`, and separate OAuth principal. | `~/.config/antigravity/settings.json` (HITL allow/deny), `~/.gemini/config/mcp_config.json` (FastMCP `stdio` registry). |
 
 ### 5.4 Cluster Control-Plane & Governance Commands (`sandbox-init`)
