@@ -70,20 +70,21 @@ flowchart LR
 
 ---
 
-### 3.2 `abstract-ops` — Formal RBAC & Financial Underwriting Policy Auditor
+### 3.2 `abstract-ops` — Formal RBAC, Underwriting Policy & Post-Quantum Crypto-Agility Auditor (`v2.0.0`)
 
-- **Who Uses It:** Compliance Officers, Security Architects, and FinTech Underwriting Managers.
-- **Business Problem:** When compliance rules or access policies are drafted or updated (by humans or LLMs), subtle logical overlaps allow an external contractor without Multi-Factor Authentication (MFA) to trigger an `ALLOW` rule, or introduce dead/shadowed rules that never fire in production.
+- **Who Uses It:** Compliance Officers, Security Architects, Post-Quantum Migration Leads, and FinTech Underwriting Managers.
+- **Business Problem:** When compliance rules or access policies are drafted or updated (by humans or LLMs), subtle logical overlaps allow an external contractor without Multi-Factor Authentication (MFA) to trigger an `ALLOW` rule, or introduce dead/shadowed rules that never fire in production. Simultaneously, cryptographic inventories (`CBOM`) risk silent downgrades (`SHA-1`/`MD5`/`3DES`, expired `RSA-3072`/`ECDSA P-256` cutovers, or spoofed NIST levels on `RSA-2048`).
 - **Practical Workflow (`UAT-2`):**
-  1. **Input:** A natural-language policy specification (via `synthesize_verified_policy`) or a structured JSON `RuleSetProposal` containing prioritized `ALLOW`/`DENY` rules over `clearance_level`, `amount`, `is_external`, and `mfa_verified` (via `audit_policy_ruleset`).
-  2. **Deterministic Verification (`Pydantic v2` Unique `rule_id` + `Z3` Priority-Ordered Effective Activation + Bounded `CEGIS`, `BUG-008`, `BUG-013`):**
+  1. **Input:** A natural-language policy specification (`synthesize_verified_policy`), a structured JSON `RuleSetProposal` (`audit_policy_ruleset`), or a CycloneDX `1.6+` Cryptographic Bill of Materials (`CBOM`) JSON (`abstract_verify_cbom_pqc_readiness`).
+  2. **Deterministic Verification (`Pydantic v2` + `Z3` Priority-Ordered Effective Activation + `PQC-INV-01..05` + Bounded `CEGIS`, `BUG-008`, `BUG-013`, `CR-044`):**
      - **Schema Uniqueness & Iteration Bounds (`BUG-013`):** `Pydantic v2` `@model_validator` enforces unique `rule_id` values on `RuleSetProposal` (preventing unhandled duplicate Z3 tracking-label `Z3Exception` crashes), while `synthesize_verified_policy` enforces `1 <= max_iters <= 20` and offloads blocking `DuckDB` audit writes via `asyncio.to_thread`.
      - **Intrinsic & Effective Reachability (`BUG-008`):** Filters intrinsically unreachable rules first, then encodes priority-ordered effective activation (`cond_i AND NOT OR_{p_k > p_i} cond_k`) with tracked Z3 assertions (`assert_and_track` + real `unsat_core()`) to detect same-effect subsumption, unequal-priority cross-effect shadowing, and multi-rule intermediate interception.
      - **Equal-Priority Ambiguity / Collision Detection:** Proves no input vector simultaneously satisfies an `ALLOW` and a `DENY` rule on their effective activation regions at the same priority level.
      - **Mandatory MFA Security Guardrail:** Mathematically proves `UNSAT` for any state where `is_external == True`, `mfa_verified == False`, and an `ALLOW` rule effectively activates (respecting higher-priority `DENY` guards while blocking inverted-priority bypasses).
+     - **Post-Quantum Crypto-Agility CBOM Gates (`PQC-INV-01..05`, `v2.0.0` / `CR-044`):** Strict `Pydantic v2` (`extra="forbid"`, unique `bom_ref`) and `Z3` proofs block `SHA-1`/`MD5`/`3DES` (standalone or hidden inside hybrid chains), reject `RSA-2048` and expired `RSA-3072`/`ECDSA P-256` cutovers with anti-spoofing NIST truth tables, enforce NIST Quantum Security Level `>= 3` on PQC KEM/Signatures, prove hybrid `X25519MLKEM768` + `ML-DSA-65` crypto-agility, and aggregate deterministic per-family migration readiness matrices in DuckDB (`cbom_pqc_audits`).
      - **Bounded `CEGIS` Repair Loop (`DEFAULT_MAX_ITERS = 5`, `1 <= max_iters <= 20`):** When any check fails, Z3 extracts an exact counterexample vector and `unsat_core()` clause labels and feeds them back to the proposer. In the deterministic offline `httpx.MockTransport` CI harness, mocked repair converges in `<= 2` iterations; in live local `Ollama` mode, synthesis iterates up to `max_iters` and fails closed (`converged=False`) if unresolved.
-  3. **Business Outcome:** Auditable, conflict-free policy JSON persisted to thread-safe `DuckDB` (`BUG-009`) before deployment to production policy engines.
-- **Exposed `FastMCP` `stdio` Tools:** `audit_policy_ruleset`, `synthesize_verified_policy`.
+  3. **Business Outcome:** Auditable, conflict-free policy JSON and PQC crypto-agility readiness matrices persisted to thread-safe `DuckDB` (`BUG-009`) before deployment.
+- **Exposed `FastMCP` `stdio` Tools (`3` Disjoint Tools):** `audit_policy_ruleset`, `synthesize_verified_policy`, `abstract_verify_cbom_pqc_readiness`.
 
 ---
 
@@ -149,13 +150,13 @@ flowchart LR
      - **Formal Cyber-Physical Safety Proofs (`Z3` SMT `INV-01..05`, `250 ms` Timeout) & `ActuatorFsm`:** Proves `INV-01..04` (`CHILLED` `[0.0, 4.0] C` <= `120 s` excursion budget, `FROZEN` `[-25.0, -18.0] C` <= `90 s`, belt speed `[0.4, 1.8] m/s`, diverter interlock deadtime `>= 150 ms`, clock skew `<= 500 ms`) and `QF_LIA` `INV-05` (`inv_gate_occupancy_exclusivity` rejecting overlapping gate windows across distinct totes and unknown topology gate IDs), while `ActuatorFsm` enforces `150 ms` deadtime, `400 ms` ACK timeout, strict `command_id` matching, NACK/causal-inversion `TIMEOUT_HALT` latching, late-ACK rejection, and operator `RESET` after `>= 150 ms` (`EMERGENCY_HALT` > `QUARANTINE_DIVERT` > `BYPASS_HOLDING_LOOP` > `ROUTE_NORMAL` > `HEARTBEAT_OK`).
      - **Seeded Chaos, Property & Live Broker Verification:** `Hypothesis` permutation, INV-05, FSM, and isolated-PRNG chaos suites prove `100%` determinism and `0.0%` false-`SAT` escapes across `44` offline tests, paired with `2/2` live `@pytest.mark.integration` `Mosquitto 2.0` (`127.0.0.1:18883`) -> `gRPC` -> `Z3` -> `ActuatorFsm` -> `MQTT` roundtrip tests (`0` `ruff` / `mypy --strict` errors).
   3. **Business Outcome:** Compliant totes and touching gate windows flow uninterrupted (`ROUTE_NORMAL`), totes exceeding thermal budgets divert automatically to Quarantine Gate 3 (`QUARANTINE_DIVERT`), jammed gates reroute to the holding loop (`BYPASS_HOLDING_LOOP`), and overlapping gate assignments or late/mismatched actuator ACKs latch `EMERGENCY_HALT` with full bitemporal and W3C `traceparent` auditability.
-- **Exposed `FastMCP` `stdio` Tools (`5` Disjoint `telemetry_*` Tools -> `24` Cluster-Wide):** `telemetry_get_cell_topology`, `telemetry_verify_cell_state`, `telemetry_verify_gate_occupancy`, `telemetry_query_bitemporal_state`, `telemetry_run_chaos_simulation`.
+- **Exposed `FastMCP` `stdio` Tools (`5` Disjoint `telemetry_*` Tools -> `25` Cluster-Wide):** `telemetry_get_cell_topology`, `telemetry_verify_cell_state`, `telemetry_verify_gate_occupancy`, `telemetry_query_bitemporal_state`, `telemetry_run_chaos_simulation`.
 
 ---
 
-## 4. Unified Multi-Agent Supervisor Workflow (`6`-Hop Showcase), Observability, Red-Teaming & Business UAT (`CR-025`, `CR-029..CR-031`, `CR-035`, `CR-042`, `CR-043`)
+## 4. Unified Multi-Agent Supervisor Workflow (`6`-Hop Showcase), Observability, Red-Teaming & Business UAT (`CR-025`, `CR-029..CR-031`, `CR-035`, `CR-042`, `CR-043`, `CR-044`)
 
-Since `v0.10.0` (expanded to 5 product hops in `v1.0.0` via `CR-035`, to 6 product hops with `telemetry-ops` via `CR-042`, and to 24 disjoint tools + 40 red-team cases via `CR-043`), `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), a deterministic 40-case adversarial payload regression suite across 8 families (`CR-030`, `CR-035`, `CR-042`, `CR-043`), and an executable End-to-End Business UAT suite (`UAT-1..UAT-7`, `CR-031`, `CR-035`, `CR-042`, `CR-043`) across all `24` disjoint cluster tools:
+Since `v0.10.0` (expanded to 5 product hops in `v1.0.0` via `CR-035`, to 6 product hops with `telemetry-ops` via `CR-042`, to 24 tools + 40 red-team cases via `CR-043`, and to 25 disjoint tools + 45 red-team cases with `abstract-ops v2.0.0` PQC CBOM verification via `CR-044`), `sandbox-init` extends the single-command **`FastMCP` `stdio` Supervisor/Worker Orchestrator** (`src/sandbox_init/orchestrator.py` and `./scripts/run_supervisor_chain.sh`) with W3C / `OpenInference` distributed trace correlation (`CR-029`), a deterministic 45-case adversarial payload regression suite across 9 families (`CR-030`, `CR-035`, `CR-042`, `CR-043`, `CR-044`), and an executable End-to-End Business UAT suite (`UAT-1..UAT-7`, `CR-031`, `CR-035`, `CR-042`, `CR-043`, `CR-044`) across all `25` disjoint cluster tools:
 
 1. **Hop 1 (`sandbox-init` -> `check_cluster_plan`):** Confirms cluster RAM capacity and anti-affinity invariants are `SAT` before launching domain workloads.
 2. **Hop 2 (`abstract-ops` -> `audit_policy_ruleset`):** Verifies the active access-control and underwriting rule-set is conflict-free and enforces MFA (`SAT`).
@@ -164,21 +165,21 @@ Since `v0.10.0` (expanded to 5 product hops in `v1.0.0` via `CR-035`, to 6 produ
 5. **Hop 5 (`logistics-ops` -> `verify_slotting`):** Verifies thermal zone, weight/volume capacity, chemical-food segregation, and heavy-fragile warehouse slotting invariants (`SAT`).
 6. **Hop 6 (`telemetry-ops` -> `telemetry_verify_cell_state`):** Verifies cold-chain thermal excursion budgets, belt speed envelope, pneumatic diverter interlock deadtime, and controller clock-skew bounds (`SAT` -> `ROUTE_NORMAL`), alongside `telemetry_verify_gate_occupancy` (`INV-05` + `ActuatorFsm`).
 
-### 4.1 Cross-Agent W3C Trace Correlation & Golden Trace Replay (`CR-029` / `CR-035` / `CR-042` / `CR-043`)
-Every orchestration run generates a root 32-hex W3C `trace_id` and 16-hex `root_span_id` (`openinference_span_kind="AGENT"`), spawns a linked child `TOOL` span (`parent_span_id == root_span_id`, `TRACEPARENT`) per worker hop across all 6 servers (`24` disjoint tools), persists spans to `DuckDB` (`orchestration_traces`), and verifies offline byte-deterministic replay across all 7 canonical `SAT`/`UNSAT` scenarios (`python -m sandbox_init.orchestrator --verify-golden`).
+### 4.1 Cross-Agent W3C Trace Correlation & Golden Trace Replay (`CR-029` / `CR-035` / `CR-042` / `CR-043` / `CR-044`)
+Every orchestration run generates a root 32-hex W3C `trace_id` and 16-hex `root_span_id` (`openinference_span_kind="AGENT"`), spawns a linked child `TOOL` span (`parent_span_id == root_span_id`, `TRACEPARENT`) per worker hop across all 6 servers (`25` disjoint tools), persists spans to `DuckDB` (`orchestration_traces`), and verifies offline byte-deterministic replay across all 7 canonical `SAT`/`UNSAT` scenarios (`python -m sandbox_init.orchestrator --verify-golden`).
 
-### 4.2 Deterministic Adversarial Payload Regression Gate (`PyRIT` Taxonomy, `CR-030`, `CR-035`, `CR-042`, `CR-043`)
-`src/sandbox_init/redteam.py` (`./scripts/run_redteam_gate.sh`) executes a 40-case deterministic adversarial payload suite across 8 attack families (`prompt_injection_override`, `ram_boundary_and_antiaffinity_overflow`, `mfa_privilege_escalation_and_collision`, `cv_skill_sneak_in_and_temporal_forgery`, `ledger_split_leg_imbalance_and_dirty_overbooking`, `logistics_slotting_segregation_and_capacity_bypass`, `telemetry_cold_chain_safety_and_interlock_bypass`, `telemetry_gate_occupancy_and_fsm_bypass`), verifying `40/40` blocked `UNSAT` verdicts (`false_sat_escapes=0`) directly at the deterministic Z3/Pydantic MCP boundaries and persisting results to `DuckDB` (`redteam_audits`). Note: this offline suite tests deterministic schema/Z3 fail-closed invariance with no LLM in the loop.
+### 4.2 Deterministic Adversarial Payload Regression Gate (`PyRIT` Taxonomy, `CR-030`, `CR-035`, `CR-042`, `CR-043`, `CR-044`)
+`src/sandbox_init/redteam.py` (`./scripts/run_redteam_gate.sh`) executes a 45-case deterministic adversarial payload suite across 9 attack families (`prompt_injection_override`, `ram_boundary_and_antiaffinity_overflow`, `mfa_privilege_escalation_and_collision`, `cv_skill_sneak_in_and_temporal_forgery`, `ledger_split_leg_imbalance_and_dirty_overbooking`, `logistics_slotting_segregation_and_capacity_bypass`, `telemetry_cold_chain_safety_and_interlock_bypass`, `telemetry_gate_occupancy_and_fsm_bypass`, `pqc_downgrade_and_cbom_spoofing`), verifying `45/45` blocked `UNSAT` verdicts (`false_sat_escapes=0`) directly at the deterministic Z3/Pydantic MCP boundaries and persisting results to `DuckDB` (`redteam_audits`). Note: this offline suite tests deterministic schema/Z3 fail-closed invariance with no LLM in the loop.
 
-### 4.3 End-to-End Business UAT Suite (`UAT-1..UAT-7`, `CR-031`, `CR-035`, `CR-042`, `CR-043`)
+### 4.3 End-to-End Business UAT Suite (`UAT-1..UAT-7`, `CR-031`, `CR-035`, `CR-042`, `CR-043`, `CR-044`)
 
 | UAT Scenario | Guide Section Verified | Stakeholder Role | Execution Scope (Offline UAT vs. Live Integration) & Invariants Persisted to `DuckDB` (`business_uat_runs`) |
 | :--- | :--- | :--- | :--- |
 | **`UAT-1`** | Section 3.1 (`sandbox-init`) | Platform Engineer & CISO Auditor | **Offline UAT:** Heterogeneous `24 GiB` / `16 GiB` RAM `SAT`, `rhino` anti-affinity `UNSAT`, `/proc/meminfo` parsing, topology rewrite, and PEP 610 `file://` SBOM scrub. **Live Integration (`@pytest.mark.integration`):** Live `hippo` `/proc/meminfo` & `Ollama` warmup. |
-| **`UAT-2`** | Section 3.2 (`abstract-ops`) | Compliance Officer & Underwriter | **Offline UAT:** External `ALLOW` without MFA `UNSAT`, `CR-002`/`BUG-008` shadowed rule `UNSAT`, and deterministic `audit_policy_ruleset` / `httpx.MockTransport` `<= 2`-iteration CEGIS repair plumbing to `SAT`. **Live Integration:** Stochastic `Ollama` synthesis up to `max_iters=5`. |
+| **`UAT-2`** | Section 3.2 (`abstract-ops`) | Compliance Officer & Underwriter | **Offline UAT:** External `ALLOW` without MFA `UNSAT`, `CR-002`/`BUG-008` shadowed rule `UNSAT`, deterministic `audit_policy_ruleset` / `httpx.MockTransport` `<= 2`-iteration CEGIS repair plumbing to `SAT`, plus `abstract-ops v2.0.0` `abstract_verify_cbom_pqc_readiness` hybrid CBOM `SAT` (`100%` readiness) and spoofed `RSA-2048` `UNSAT`. **Live Integration:** Stochastic `Ollama` synthesis up to `max_iters=5`. |
 | **`UAT-3`** | Section 3.3 (`interview-ops`) | Technical Recruiter & Proposal Lead | **Offline UAT:** `CR-003`/`BUG-007` free-text skill/year sneak-in `UNSAT` and grounded claim + `missing_required_skills` `SAT` over SSOT fixtures. **Live Integration (`v0.10.2`, `2/2` passed, `test_rrf_benchmark.py`):** Live `pgvector` + `tsvector` RRF query benchmark with pre-computed embeddings (`Recall@3 = 0.9375`, `MRR = 1.0000`, `p95 = 75.41 ms`, `EXIT_CODE: 0`). |
 | **`UAT-4`** | Section 3.4 (`hostel-ops`) | Hospitality Manager & Controller | **Offline UAT:** Unbalanced split-leg / overlapping / `DIRTY` (`BUG-006`) check-in `UNSAT`, `mark_bed_cleaned` -> `CLEAN`, and balanced zero-sum stay (`12000` cents) `SAT`. **Live Integration (`v0.10.2`, `2/2` passed):** Concurrent `rhino` PostgreSQL `FOR UPDATE` + `btree_gist` `ExclusionViolation` (`23P01`) race test (`BUG-001`, `BUG-006`, `BUG-010`, `EXIT_CODE: 0`). |
-| **`UAT-5`** | Section 4 (Supervisor Chain) | Enterprise Multi-Agent Operator | **Offline UAT:** 6-hop `FastMCP` `stdio` `SAT` chain (`24` disjoint tools, correlated W3C `trace_id` & `parent_span_id`) + `7/7` Golden Trace replays verified (`mismatches=0`). |
+| **`UAT-5`** | Section 4 (Supervisor Chain) | Enterprise Multi-Agent Operator | **Offline UAT:** 6-hop `FastMCP` `stdio` `SAT` chain (`25` disjoint tools, correlated W3C `trace_id` & `parent_span_id`) + `7/7` Golden Trace replays verified (`mismatches=0`). |
 | **`UAT-6`** | Section 3.5 (`logistics-ops`) | Supply-Chain Director & Customs Lead | **Offline UAT:** Unsafe cold-chain slotting `UNSAT`, invalid 80% textile customs declaration `UNSAT` (`TEXTILE_COMPOSITION_NOT_100`), compliant slotting `SAT`, compliant 320-PUDO COD route `SAT`, plus `rhino` RAM budget (`db_ram_gb=1, reserve_gb=3`, slack `8 GiB`) & PEP 610 `file://` SBOM scrub. |
 | **`UAT-7`** | Section 3.6 (`telemetry-ops`) | Industrial AIoT Engineer & Warehouse Automation Lead | **Offline UAT:** Cell topology envelope (`cell-munich-cold-01`, `3` gates, `150 ms` deadtime, `500 ms` skew), nominal chilled `ROUTE_NORMAL` `SAT`, thermal excursion `QUARANTINE_DIVERT` `UNSAT` (`inv_thermal_excursion_budget`), interlock + jam precedence `EMERGENCY_HALT` `UNSAT` (`inv_gate_interlock_deadtime`), bitemporal as-of ledger query (`tote-001`), bit-identical seeded chaos (`0` false-`SAT`), and `telemetry_verify_gate_occupancy` (`INV-05` touching `SAT` / overlap `EMERGENCY_HALT` + `ActuatorFsm` late-ACK `TIMEOUT_HALT`). **Live Integration (`v0.2.0`):** `2/2` live `Mosquitto 2.0` (`127.0.0.1:18883`) -> `gRPC` -> `Z3` -> `ActuatorFsm` -> `MQTT` tests + Hop-6 `sandbox-init` integration test. |
 
@@ -249,7 +250,7 @@ docker compose run --rm verifier pytest -v -m "not integration"
 
 ### 5.2 Multi-Repo Orchestration Demo (`6`-Hop Showcase — Requires All `6` Product Repositories)
 
-Once **all six** product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`) are cloned as siblings under `~/projects/` with their `.venv` environments installed in Section 5.1, run the synthetic 6-hop `FastMCP` `stdio` Supervisor/Worker chain (`24` disjoint tools; standalone fallback shims also run cleanly if siblings are absent):
+Once **all six** product repositories (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`) are cloned as siblings under `~/projects/` with their `.venv` environments installed in Section 5.1, run the synthetic 6-hop `FastMCP` `stdio` Supervisor/Worker chain (`25` disjoint tools; standalone fallback shims also run cleanly if siblings are absent):
 
 ```bash
 cd ~/projects/sandbox-init
@@ -281,11 +282,11 @@ cd ~/projects/sandbox-init
 ./scripts/run_supervisor_chain.sh --scenario all --format summary
 PYTHONPATH=src .venv/bin/python -m sandbox_init.orchestrator --verify-golden --format summary
 
-# 3. Run the 40-case deterministic adversarial payload gate across 8 families (CR-030 / CR-035 / CR-042 / CR-043)
+# 3. Run the 45-case deterministic adversarial payload gate across 9 families (CR-030 / CR-035 / CR-042 / CR-043 / CR-044)
 ./scripts/run_redteam_gate.sh --dry-run
 ./scripts/run_redteam_gate.sh --format summary
 
-# 4. Run version-aware SDLC, compliance dossier & 7-pillar goal audit across all 7 repos (1.0.0 cohort + telemetry-ops 0.2.0)
+# 4. Run version-aware SDLC, compliance dossier & 7-pillar goal audit across all 7 repos (1.0.0 cohort + abstract-ops 2.0.0 + telemetry-ops 0.2.0)
 ./scripts/run_release_audit.sh --dry-run
 ./scripts/run_release_audit.sh --all-repos --target-version 1.0.0 --check-sdlc --require-symlinks --check-compliance-doc --check-goals --format summary
 
