@@ -4,6 +4,7 @@ import ast
 import getpass
 import importlib.util
 import io
+import json
 import os
 import re
 import shutil
@@ -54,6 +55,7 @@ REQUIRED_HUB_FILES: tuple[str, ...] = (
     "RELEASES.md",
     "CHANGELOG.md",
     "GEMINI.md",
+    "cluster_manifest.json",
     "docs/ARCHITECTURE.md",
     "docs/COMPLIANCE_PACK.md",
     "docs/DEFECTS_AND_CAPA.md",
@@ -914,6 +916,10 @@ def _seed_clean_hub(
         encoding="utf-8",
     )
     (base / "GEMINI.md").write_text("# Anchor\n\nClean.\n", encoding="utf-8")
+    (base / "cluster_manifest.json").write_text(
+        '{"schema_version": "1.0.0", "cluster_release": "CR-046"}\n',
+        encoding="utf-8",
+    )
     (base / "CHANGELOG.md").write_text(
         f"# Changelog\n\n## [{version}] - 2026-11-29\n"
         f"- `{mutation_count}` parametrized seeded mutation counterexamples.\n"
@@ -1213,6 +1219,86 @@ def test_v0102_retrospective_and_sdlc_freeze_invariants() -> None:
 def test_goal_traceability_standard_and_dual_demos() -> None:
     violations = validate_goal_traceability(ROOT)
     assert violations == [], f"Goal traceability violations: {violations}"
+
+
+def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
+    manifest_path = ROOT / "cluster_manifest.json"
+    assert manifest_path.is_file(), "Missing canonical cluster_manifest.json"
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert data["schema_version"] == "1.0.0"
+    assert data["cluster_release"] == "CR-046"
+
+    repos = data["repos"]
+    assert len(repos) == 7
+    all_tools: list[str] = []
+    total_tests = 0
+    for rname, entry in repos.items():
+        tools = entry["mcp_tools"]
+        assert tools == sorted(tools), f"{rname} mcp_tools must be sorted"
+        all_tools.extend(tools)
+        total_tests += int(entry["offline_test_count"])
+
+    assert len(all_tools) == len(set(all_tools)) == 28
+    assert data["total_disjoint_tools"] == 28
+    assert total_tests == 846
+    assert data["total_offline_tests"] == 846
+    assert len(data["redteam_families"]) == 10
+    assert data["redteam_cases"] == 50
+    assert data["uat_scenarios"] == [f"UAT-{i}" for i in range(1, 9)]
+    assert len(data["golden_scenarios"]) == 7
+
+    # Cross-check sibling repo pyproject.toml versions when sibling repos exist
+    projects_root = ROOT.parent
+    for rname, entry in repos.items():
+        pyproj = projects_root / rname / "pyproject.toml"
+        if pyproj.is_file():
+            meta = tomllib.loads(pyproj.read_text(encoding="utf-8"))
+            assert meta["project"]["version"] == entry["version"], (
+                f"{rname} pyproject version mismatch"
+            )
+
+    # Cross-check all 6 Markdown SSoT files against cluster_manifest.json
+    checked_docs = (
+        "README.md",
+        "RELEASES.md",
+        "CHANGELOG.md",
+        "docs/ARCHITECTURE.md",
+        "docs/PRODUCT_GUIDE.md",
+        "docs/DEFECTS_AND_CAPA.md",
+    )
+    doc_texts = {
+        rel: (ROOT / rel).read_text(encoding="utf-8") for rel in checked_docs
+    }
+    for rel, text in doc_texts.items():
+        assert "CR-046" in text or rel == "README.md", (
+            f"{rel} missing CR-046 traceability"
+        )
+        assert "28" in text, f"{rel} missing 28 disjoint tools count"
+        assert "846" in text or rel in (
+            "docs/PRODUCT_GUIDE.md",
+            "docs/DEFECTS_AND_CAPA.md",
+        ), f"{rel} missing 846 baseline count"
+
+    assert "FEAT-020" in doc_texts["docs/DEFECTS_AND_CAPA.md"]
+    assert "cluster_manifest.json" in doc_texts["docs/ARCHITECTURE.md"]
+    assert "cluster_manifest.json" in doc_texts["docs/PRODUCT_GUIDE.md"]
+    assert "cluster_manifest.json" in doc_texts["RELEASES.md"]
+    assert "cluster_manifest.json" in doc_texts["CHANGELOG.md"]
+
+    # Ensure active current-state docs have no stale tool/redteam/version drift
+    for rel in ("README.md", "docs/ARCHITECTURE.md", "docs/PRODUCT_GUIDE.md"):
+        txt = doc_texts[rel]
+        assert "25 disjoint" not in txt, f"{rel} has stale '25 disjoint'"
+        assert "23 disjoint" not in txt, f"{rel} has stale '23 disjoint'"
+        assert "45-case" not in txt, f"{rel} has stale '45-case'"
+        assert "across 9 families" not in txt, f"{rel} has stale '9 families'"
+        assert "UAT-1..UAT-7" not in txt, f"{rel} has stale 'UAT-1..UAT-7'"
+        assert "logistics-ops (v1.0.0)" not in txt, (
+            f"{rel} has stale 'logistics-ops (v1.0.0)'"
+        )
+        assert "**`logistics-ops`** (`v1.0.0`)" not in txt, (
+            f"{rel} has stale logistics-ops v1.0.0 row"
+        )
 
 
 def test_readme_cluster_links_and_mermaid() -> None:
