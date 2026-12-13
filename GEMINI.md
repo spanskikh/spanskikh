@@ -1,6 +1,6 @@
 # Workspace Agent Instructions (`~/projects/GEMINI.md`)
 
-Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` at the frozen **`v1.0.0`** baseline plus 6th public product `telemetry-ops` at **`v0.1.0`**; `714` offline product tests [`679` `v1.0.0` + `35` `telemetry-ops` `v0.1.0`] + `84` hub governance/script/mutation checks = `798` total, plus `8/8` live `@pytest.mark.integration` tests passed on `v0.10.2` and `1/1` live `Mosquitto 2.0`/gRPC integration test in `telemetry-ops` `v0.1.0` CI `49130037953`).
+Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symbolic verification cluster (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` at the frozen **`v1.0.0`** baseline plus 6th public product `telemetry-ops` at **`v0.1.0`**; `723` offline product tests [`688` `v1.0.0` cohort + `35` `telemetry-ops` `v0.1.0`] + `84` hub governance/script/mutation checks = `807` total, plus `8/8` live `@pytest.mark.integration` tests passed on `v0.10.2` and `1/1` live `Mosquitto 2.0`/gRPC integration test in `telemetry-ops` `v0.1.0` CI `49130037953`).
 
 ## 1. Single Source of Truth (SSoT)
 - **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` (Frozen `v1.0.0` Agentic SDLC Baseline, `FEAT-006`, `FEAT-012`, `FEAT-013`, `CAPA-019`) as the authoritative SSoT before editing any repository.

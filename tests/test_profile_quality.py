@@ -23,6 +23,14 @@ CLUSTER_REPOS = (
     "interview-ops",
     "hostel-ops",
     "logistics-ops",
+    "telemetry-ops",
+)
+REPOS_WITH_ARCHITECTURE_DOC = (
+    "sandbox-init",
+    "abstract-ops",
+    "interview-ops",
+    "hostel-ops",
+    "logistics-ops",
 )
 SKIP_DIRS = frozenset(
     {
@@ -1218,10 +1226,16 @@ def test_readme_cluster_links_and_mermaid() -> None:
             f"https://github.com/spanskikh/{repo}/blob/main/docs/ENGINEERING_PROFILE.md"
             in readme
         )
-        assert (
-            f"https://github.com/spanskikh/{repo}/blob/main/docs/ARCHITECTURE.md"
-            in readme
-        )
+        if repo in REPOS_WITH_ARCHITECTURE_DOC:
+            assert (
+                f"https://github.com/spanskikh/{repo}/blob/main/docs/ARCHITECTURE.md"
+                in readme
+            )
+        else:
+            assert (
+                f"https://github.com/spanskikh/{repo}/blob/main/README.md"
+                in readme
+            )
 
     md_files = _iter_markdown_files(ROOT)
     assert len(md_files) >= 15
