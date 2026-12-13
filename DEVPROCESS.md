@@ -67,6 +67,22 @@ Normative standard governing release lifecycle, traceability, document roles, qu
        "Execute approved CR-NNN plan in <repo> under spanskikh/DEVPROCESS.md: implement modules/tests (strings <= 85 chars), add docs/dev-log/ artifact, run ruff/mypy --strict/pytest via ./scripts/run_logged.sh, update CHANGELOG.md, and print git status + git diff --stat (HITL Gate: do NOT run git commit, git tag, or git push)." \
        > logs/vX.Y.Z-crNNN-edit.log 2>&1
      ```
+- **Architect Clarify-Gate (Pre-Spec Audit):** Before generating formal specifications (Z3 / SHACL / Pydantic) or transitioning to `SDET`, the `Architect` role must audit raw requirements and issue a `READY` or `NOT READY` verdict across four checks:
+  1. *Goal (1 sentence):* Explicit, unambiguous target outcome for the `CR-XXX`.
+  2. *Scope (In / Out):* Explicit inclusion and exclusion boundaries.
+  3. *Traceable Acceptance Criteria (`AC-01`, `AC-02`, ...):* Falsifiable conditions with stable IDs mapped forward to Z3 invariants and `@pytest.mark.ac("AC-XX")` markers.
+  4. *Architecture Critic Check (mandatory for streaming, distributed, or stateful modules):* Verify (a) *Failure modes* (partial failure, retries, duplicate delivery), (b) *Durability* (transactional boundaries; no dual-write without transactional outbox), (c) *Explicit Trade-offs* (e.g., latency vs. batching), (d) *Domain Grounding* (domain invariants over library defaults), and (e) *Operability* (observability spans/metrics and rollback path).
+  If checks 1–3 are missing or contradictory, halt immediately under `ESC-01`.
+- **HITL Escalation Protocol (`ESCALATION_BRIEF.md`):**
+  1. *Pre-Flight Baseline (`T_baseline`):* Before editing files in a `CR-XXX`, record the duration (`s`) of the last green offline test suite (`pytest -m "not integration"`).
+  2. *Mandatory Stop-Triggers (`ESC-01..ESC-05`):* Immediately halt code/test generation and emit `ESCALATION_BRIEF.md` at the target repository root (cloned from `spanskikh/docs/templates/ESCALATION_BRIEF.md`) when any trigger fires:
+     - `ESC-01` (**UNSAT / Spec Conflict**): Z3 returns `UNSAT` or requirements violate Clarify-Gate checks 1–3 (forbidden: relaxing/deleting Z3 invariants to force `SAT`).
+     - `ESC-02` (**Contract Break**): Implementation requires out-of-scope changes to public APIs, DB schemas, or Protobuf definitions (forbidden: silent schema/API mutation).
+     - `ESC-03` (**Budget / Perf Breach**): Requires a new external/paid dependency, exceeds node RAM limits (`16/24 GiB`), or offline test runtime exceeds `2.0 * T_baseline` (forbidden: ignoring regressions or adding unapproved dependencies).
+     - `ESC-04` (**Deadlock Loop**): **3 consecutive failed auto-fix iterations** on the same test or invariant failure (forbidden: weakening test assertions/oracles to match buggy code).
+     - `ESC-05` (**Security / Compliance**): Potential PII/secret/local-path leakage, NAT isolation breach, or EU AI Act / GDPR violation (forbidden: continuing execution or staging unsanitized artifacts).
+  3. *Sanitization & Git File-Bus Resolution:* Validate the brief against `EscalationBrief` Pydantic invariants and path/secret regex filters before human push to branch `feat/cr-XXX` (enabling async review via GitHub Mobile App). Once the human fills `## 5. HITL Resolution`, pull/read the directive, execute the resolution (promoting to `docs/adr/` if `Promote to ADR: true`), and remove `ESCALATION_BRIEF.md` prior to merging into `main`.
+
 - **Deferred & Scoped Tools:** `Aider` is deferred. Local `Ollama` is restricted strictly to domain/business features and grammar-constrained LLM-as-a-Judge evaluation (`CAPA-006`: `<PydanticModel>.model_json_schema()`, `temperature=0.0`, `timeout >= 180.0s`).
 - **Human-in-the-Loop (HITL) Git Gate (`CAPA-008`):** Agents edit files, run non-mutating git inspection (`git status`, `git diff`, `git log`, `git rev-parse`), and execute verification checks (`ruff`, `mypy --strict`, `pytest` routed to `logs/`). The explicit manual human perimeter covers `git diff` review, `git commit`, `git tag`, `git push`, and final release sign-off (mutating git and destructive shell commands are also denied to agents in `~/.config/antigravity/settings.json`).
 - **FastMCP `stdio` Conventions (`agy mcp`):** Register and inspect local `FastMCP` `stdio` servers via `agy mcp add|list|enable|disable|remove` (global config `~/.gemini/config/mcp_config.json`; flags precede `<name>`). `stdio` servers must never pollute `stdout` with non-JSON-RPC logs; route diagnostics to `stderr` or `logs/`.
