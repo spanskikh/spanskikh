@@ -252,6 +252,7 @@ This register tracks real defects discovered during verification across the `hip
   1. **Persisted Per-Test Timing Telemetry (`DuckDB`):** Record per-test `duration_ms`, outcome, repo, and git SHA in a thread-locked local `DuckDB` store (`BUG-009` / `CAPA-001` idempotent DDL, repo-relative POSIX `nodeid`s only, zero `/home/` paths) to back `ESC-03` `T_baseline` enforcement and empirical duration estimation.
   2. **AST & Risk-Weighted Tiered Coverage Planning (`FEAT-021`):** Declare backward-compatible `execution_tiers` (`schema_version = "1.0.0"`) in `cluster_manifest.json` (`tier-1`: `5000ms` fast-impacted, `tier-2`: `20000ms` pr-gate, `tier-3`: full release gate) and enforce budget/coverage invariants via `Z3` SMT (`QF_LIA`), with fail-closed fallback to full repo coverage on shared infrastructure or syntax-error changes.
   3. **Non-Bypassable Release Gate:** `tier-3` MUST execute `100%` of offline tests across all `7` repositories with zero budget-based test skipping before any release tag or merge-to-main sign-off.
+  4. **Deferred Cross-Cluster Tool-Count Assertions Note (`CR-047` Scope Boundary):** Three pre-existing cross-cluster tool-count assertions inside `abstract-ops`, `interview-ops`, and `hostel-ops` (out of scope for `CR-047`, which strictly scopes edits to `spanskikh` and `sandbox-init`) are noted here for tracking and deferred to a dedicated follow-up CR to consume `cluster_manifest.json` directly.
 
 ---
 

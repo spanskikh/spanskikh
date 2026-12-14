@@ -1240,8 +1240,8 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
 
     assert len(all_tools) == len(set(all_tools)) == 28
     assert data["total_disjoint_tools"] == 28
-    assert total_tests == 846
-    assert data["total_offline_tests"] == 846
+    assert total_tests == 863
+    assert data["total_offline_tests"] == 863
     assert len(data["redteam_families"]) == 10
     assert data["redteam_cases"] == 50
     assert data["uat_scenarios"] == [f"UAT-{i}" for i in range(1, 9)]
@@ -1838,6 +1838,7 @@ def test_isolated_audit_rejects_self_root_and_shared_home(tmp_path: Path) -> Non
     assert not (sample_repo / "audits").exists()
 
 
+@pytest.mark.slow
 def test_isolated_audit_stage_only_and_execute_with_shims(tmp_path: Path) -> None:
     dev_home = tmp_path / "dev's home"
     auditor_home = tmp_path / "auditor home"
@@ -1960,6 +1961,7 @@ def test_isolated_audit_stage_only_and_execute_with_shims(tmp_path: Path) -> Non
     assert list((auditor_home / "outbox").iterdir()) == []
 
 
+@pytest.mark.slow
 def test_isolated_audit_failure_modes_clean_up_and_leave_no_zero_byte_report(
     tmp_path: Path,
 ) -> None:

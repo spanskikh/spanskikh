@@ -22,3 +22,9 @@ target-version = "py312"
 [tool.mypy]
 strict = true
 python_version = "3.12"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: heavy end-to-end or subprocess tests excluded from tier-1 inner loop",
+]
