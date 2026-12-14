@@ -284,6 +284,17 @@ This canonical cluster backlog (formerly `docs/DEFECTS_AND_CAPA.md`, renamed und
 
 ---
 
+### CAPA-025: Mandatory SemVer Minor Version Bump & Multi-Surface Sync on Every CR Closure
+- **Status:** **PROPOSED (Backlog Intake — scoped for `CR-049`)**
+- **Scope:** All `7` cluster repositories (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`), `spanskikh/DEVPROCESS.md`, `spanskikh/cluster_manifest.json`, and `sandbox_init.release_audit`.
+- **Triggering Incident (`sandbox-init` `1.2.0` vs. `1.0.0` drift):** Cross-repo version audit after `CR-048` showed `sandbox-init/CHANGELOG.md` at `1.2.0` while `sandbox-init/pyproject.toml`, `spanskikh/cluster_manifest.json`, and annotated Git tag remained pinned at `1.0.0` because intermediate CRs lacked an explicit SemVer bump rule.
+- **Preventive Rules:**
+  1. **Mandatory Minor Bump on Every CR Closure (`X.Y.Z -> X.(Y+1).0`):** Closing any Change Request (`CR-XXX`) MUST increment the SemVer minor version (`X.(Y+1).0`) on every repository modified in that CR (unless explicitly escalated to a major release `X+1.0.0` under `CAPA-024`).
+  2. **Atomic 6-Surface Version Synchronization (`CAPA-011` + `CAPA-020`):** Before the HITL Git Gate, `Hat 3 (Implementer)` MUST synchronize `<repo>/pyproject.toml` (`[project].version`), `<repo>/src/<pkg>/__init__.py` (`__version__`, where present), `<repo>/CHANGELOG.md` (`## [X.(Y+1).0]`), `spanskikh/cluster_manifest.json` (`repos.<repo>.version`), `sandbox-init/src/sandbox_init/_fallback_manifest.json`, and `spanskikh/RELEASES.md`, followed by annotated tag `vX.(Y+1).0` at HITL sign-off.
+  3. **Automated Audit Enforcement (`release_audit`):** `sandbox_init.release_audit --check-manifest` MUST verify exact version equality across `cluster_manifest.json`, `pyproject.toml`, `CHANGELOG.md` top release header, and `__init__.py` (`__version__` if defined) for all 7 cluster repositories.
+
+---
+
 ## Feature Backlog (FEAT-XXX)
 
 Canonical intake register for product and agentic-SDLC feature requests across the `spanskikh` cluster (`CAPA-012`). Items selected during release refinement are linked to their assigned `CR-XXX` and release milestone.
