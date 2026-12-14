@@ -1,6 +1,6 @@
-# Neuro-Symbolic Verification Cluster Architecture (`v1.0.0` + `abstract-ops` & `logistics-ops` `v2.0.0` + `telemetry-ops` `v0.2.0`)
+# Neuro-Symbolic Verification Cluster Architecture (`v1.1.0` Hub + `sandbox-init` `v1.3.0` + `abstract-ops` & `logistics-ops` `v2.0.0` + `telemetry-ops` `v0.2.0`)
 
-System architecture specification for the **`spanskikh`** 7-repository neuro-symbolic AI & AIoT verification portfolio anchored by machine-readable [`cluster_manifest.json`](../cluster_manifest.json) (`CR-046` / `FEAT-020` / `CAPA-020`): one Single Source of Truth (SSoT) governance hub (`spanskikh/spanskikh`, `v1.0.0`) plus six interoperable `FastMCP` `stdio` verification products (`sandbox-init`, `interview-ops`, `hostel-ops` synchronized at `v1.0.0`, `abstract-ops` at `v2.0.0` under `CR-044` / `FEAT-018`, `logistics-ops` at `v2.0.0` under `CR-045` / `FEAT-019`, plus 6th product `telemetry-ops` at `v0.2.0` PUBLIC under `CR-042` / `CR-043` / `FEAT-016` / `FEAT-017` / `CAPA-019` — `28` disjoint `FastMCP` `stdio` tools total = `19` `v1.0.0` baseline + `1` PQC CBOM tool + `3` multi-domain logistics tools + `5` `telemetry_*` tools).
+System architecture specification for the **`spanskikh`** 7-repository neuro-symbolic AI & AIoT verification portfolio anchored by machine-readable [`cluster_manifest.json`](../cluster_manifest.json) (`CR-046` / `CR-049` / `FEAT-020` / `FEAT-032` / `CAPA-020` / `CAPA-024` / `CAPA-025`): one Single Source of Truth (SSoT) governance hub (`spanskikh/spanskikh`, `v1.1.0`) plus six interoperable `FastMCP` `stdio` verification products (`sandbox-init` at `v1.3.0`, `interview-ops` & `hostel-ops` synchronized at `v1.0.0`, `abstract-ops` at `v2.0.0` under `CR-044` / `FEAT-018`, `logistics-ops` at `v2.0.0` under `CR-045` / `FEAT-019`, plus 6th product `telemetry-ops` at `v0.2.0` PUBLIC under `CR-042` / `CR-043` / `FEAT-016` / `FEAT-017` / `CAPA-019` — `28` disjoint `FastMCP` `stdio` tools total = `19` `v1.0.0` baseline + `1` PQC CBOM tool + `3` multi-domain logistics tools + `5` `telemetry_*` tools).
 
 ---
 
@@ -24,10 +24,10 @@ Probabilistic LLM agents and noisy AIoT edge streams cannot self-certify safety,
 
 ```mermaid
 flowchart TB
-    HUB["spanskikh/spanskikh (v1.0.0)\nGovernance SSoT: cluster_manifest.json, DEVPROCESS, RELEASES, BACKLOG, COMPLIANCE_PACK, ARCHITECTURE"]
+    HUB["spanskikh/spanskikh (v1.1.0)\nGovernance SSoT: cluster_manifest.json, DEVPROCESS, RELEASES, BACKLOG, COMPLIANCE_PACK, ARCHITECTURE"]
 
     subgraph CLUSTER["6-Hop FastMCP stdio Showcase (28 Disjoint Tools, W3C trace_id)"]
-        A1["A1: sandbox-init (v1.0.0)\nSupervisor Orchestrator, Z3 Capacity & Manifest Verifier,\nRelease Audit CLI, Compliance Pack, Adversarial Gate, SBOM Sanitizer"]
+        A1["A1: sandbox-init (v1.3.0)\nSupervisor Orchestrator, Z3 Capacity, Dynamic Planner & Manifest Verifier,\nRelease Audit CLI, Compliance Pack, Adversarial Gate, SBOM Sanitizer"]
         B1["B1: abstract-ops (v2.0.0)\nZ3 Priority Policy Auditor, CEGIS Repair\n& CycloneDX PQC CBOM Verifier (PQC-INV-01..05)"]
         C1["C1: interview-ops (v1.0.0)\nHybrid RRF Retrieval & Z3 Free-Text\nAnti-Hallucination Fact Guard"]
         D1["D1: hostel-ops (v1.0.0)\nZ3 Triple-Entry Ledger, Clean-State Gate\n& PostgreSQL btree_gist (23P01)"]
