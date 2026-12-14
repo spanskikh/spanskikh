@@ -3,6 +3,28 @@
 All notable governance, architecture, and cross-cluster release milestones for the `spanskikh/spanskikh` Single Source of Truth (SSoT) portfolio hub are documented in this file.
 
 
+## [1.1.0] - 2026-12-14 — CR-049: Dynamic Risk- & Failure-Driven Coverage Planner, Major-Release Full-Regression Gate & Mandatory SemVer Multi-Surface Sync
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Delivered a deterministic `Z3` `QF_LIA` dynamic test coverage planner (`sandbox_init.test_planner plan --mode dynamic`) backed by a formally verified manifest Risk Register (`RSK-001..RSK-010`), static Python `ast` impact edges, and read-only DuckDB timing/failure telemetry (`FEAT-032`), paired with a non-bypassable `(N-1).*.* -> N.0.0` full-regression release gate (`CAPA-024`) and mandatory 6-surface SemVer minor-bump enforcement (`CAPA-025`), realigning `sandbox-init` to `1.3.0` and bumping `spanskikh` to `1.1.0`.
+- **Traceability:** Change Request `CR-049` (`FEAT-032`, `CAPA-024`, `CAPA-025`, `CAPA-019`, `CAPA-020`, `CAPA-022`, [`docs/releases/CR-049.md`](docs/releases/CR-049.md)):
+  - `sandbox-init` (`1.3.0`): `138 passed, 4 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `abstract-ops` (`2.0.0`): `77 passed` offline (`CR-048` baseline preserved)
+  - `interview-ops` (`1.0.0`): `53 passed` offline (`CR-048` baseline preserved)
+  - `hostel-ops` (`1.0.0`): `49 passed` offline (`CR-048` baseline preserved)
+  - `logistics-ops` (`2.0.0`): `432 passed` offline (`CR-045` baseline preserved)
+  - `telemetry-ops` (`0.2.0`): `44 passed` offline (`CR-043` baseline preserved)
+  - **Cluster Offline Total:** `793` offline product verification tests (`138` `sandbox-init` `v1.3.0` + `77` `abstract-ops` `v2.0.0` + `53` `interview-ops` `v1.0.0` + `49` `hostel-ops` `v1.0.0` + `432` `logistics-ops` `v2.0.0` + `44` `telemetry-ops` `v0.2.0`; upgraded from `846` initial `CR-046` baseline in `cluster_manifest.json`) + `91` `spanskikh` hub governance/script/mutation checks = `884` total (`28` disjoint FastMCP tools).
+
+### Added & Changed
+- `cluster_manifest.json`, `DEVPROCESS.md`, `docs/BACKLOG.md`, `RELEASES.md`, `pyproject.toml`, `README.md`, `GEMINI.md`, `docs/ARCHITECTURE.md`, `docs/PRODUCT_GUIDE.md`, & `docs/releases/CR-049.md` (`CR-049`, `FEAT-032`, `CAPA-024`, `CAPA-025`): Embedded canonical FMEA `risk_register` (`RSK-001..RSK-010`) in `cluster_manifest.json` (mirrored identically in `sandbox-init/src/sandbox_init/_fallback_manifest.json`), codified `CAPA-024` major-release full-regression gating and `CAPA-025` 6-surface SemVer minor-bump standard in `DEVPROCESS.md` while preserving all frozen `v1.0.0` SDLC markers, closed `CAPA-024`, `CAPA-025`, and `FEAT-032` in `docs/BACKLOG.md`, registered the `ac` pytest marker in `pyproject.toml`, and bumped `spanskikh` to `1.1.0` (`sandbox-init` realigned to `1.3.0`).
+- `tests/test_profile_quality.py` & `tests/test_governance_manifest_tool.py` (`AC-01`, `AC-04`, `AC-05`): Added `3` `CR-049` governance tests verifying `DEVPROCESS.md` `CAPA-024`/`CAPA-025` codification, `cluster_manifest.json` `RSK-001..RSK-010` + `1.3.0`/`1.1.0` alignment, and `spanskikh-governance` `verify_cluster_manifest` Z3 rejection of tampered Risk Register RPN (`91` hub checks total including `42` parametrized seeded mutation counterexamples).
+
+### Verification Evidence
+- `./scripts/run_logged.sh cr049_hub_ruff -- .venv/bin/ruff check tests docs/dev-log`: `All checks passed!` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh cr049_hub_mypy -- .venv/bin/mypy --strict tests docs/dev-log`: `Success: no issues found in 4 source files` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh cr049_hub_pytest -- .venv/bin/pytest -v`: `91 passed` (`EXIT_CODE: 0`, including `42` parametrized seeded mutation counterexamples).
+- `python -m sandbox_init.release_audit --all-repos --projects-root .. --check-sdlc --require-symlinks --check-compliance-doc --check-goals --check-manifest --require-full-regression --telemetry-db ../tmp/test_telemetry.duckdb --format summary`: `passed=True`, `violations=0` (`EXIT_CODE: 0`).
+
 ## [1.0.0] - 2026-11-29 — CR-032..CR-035: Frozen Agentic SDLC Template, Regulatory Compliance Pack, SHA-256 Evidence Bundle & 6-Repo `logistics-ops` Expansion
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Delivered the long-term `v1.0.0` 6-repository cluster freeze unifying Track A (**Frozen Agentic SDLC Template & 7-Pillar Goal-Traceability Gate**, `FEAT-006` / `FEAT-012` / `CR-032` / `CAPA-018`) and Track B (**EU AI Act Art. 9/12/14/15 & ISO/IEC 42001 Compliance Dossier + Tamper-Evident SHA-256 Release Evidence Bundle + 5th-Product `logistics-ops` Cluster Promotion**, `FEAT-007` / `CR-033`, `FEAT-008` / `CR-034`, `FEAT-013` / `CR-035`), eliminating manual compliance-evidence assembly drift, unverified clause omissions, legal-certification overclaims, and SDLC conformance regressions across all 6 repositories (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`).

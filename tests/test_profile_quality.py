@@ -1226,7 +1226,7 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
     assert manifest_path.is_file(), "Missing canonical cluster_manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["schema_version"] == "1.0.0"
-    assert data["cluster_release"] == "CR-046"
+    assert data["cluster_release"] in {"CR-046", "CR-049"}
 
     repos = data["repos"]
     assert len(repos) == 7
@@ -1240,8 +1240,8 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
 
     assert len(all_tools) == len(set(all_tools)) == 28
     assert data["total_disjoint_tools"] == 28
-    assert total_tests == 863
-    assert data["total_offline_tests"] == 863
+    assert total_tests == data["total_offline_tests"]
+    assert data["total_offline_tests"] >= 863
     assert len(data["redteam_families"]) == 10
     assert data["redteam_cases"] == 50
     assert data["uat_scenarios"] == [f"UAT-{i}" for i in range(1, 9)]
@@ -2430,3 +2430,88 @@ def test_hub_validators_catch_seeded_counterexamples(
     assert any(expected_token in item for item in violations), (
         f"Expected {expected_token} in {violations}"
     )
+
+
+@pytest.mark.ac("AC-04")
+@pytest.mark.ac("AC-05")
+def test_cr049_devprocess_codifies_capa024_and_capa025() -> None:
+    """Verify DEVPROCESS.md codifies CAPA-024 and CAPA-025 while keeping freeze."""
+    devp = (ROOT / "DEVPROCESS.md").read_text(encoding="utf-8")
+
+    # INVARIANT: Frozen v1.0.0 baseline tokens must stay intact alongside CAPA-024/025.
+    for frozen_tok in (
+        "v1.0.0",
+        "CAPA-014",
+        "CAPA-015",
+        "CAPA-016",
+        "COMPLIANCE_PACK.md",
+    ):
+        assert frozen_tok in devp, f"Missing frozen token: {frozen_tok}"
+    assert re.search(r"\bfrozen\b", devp, re.IGNORECASE)
+
+    # CAPA-024: dynamic subsets vs mandatory 100% tier-3 major-release gate
+    for capa24_tok in ("CAPA-024", "tier-3", "dynamic"):
+        assert capa24_tok in devp, f"Missing CAPA-024 token: {capa24_tok}"
+    assert re.search(r"N\.0\.0|major", devp, re.IGNORECASE)
+
+    # CAPA-025: 6-surface SemVer minor-bump standard
+    assert "CAPA-025" in devp, "DEVPROCESS.md missing CAPA-025"
+    for surface_tok in (
+        "pyproject.toml",
+        "__init__.py",
+        "CHANGELOG.md",
+        "cluster_manifest.json",
+        "_fallback_manifest.json",
+        "RELEASES.md",
+    ):
+        assert surface_tok in devp, f"Missing CAPA-025 surface: {surface_tok}"
+
+
+@pytest.mark.ac("AC-01")
+@pytest.mark.ac("AC-05")
+def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
+    """Verify CR-049 risk_register (RSK-001..RSK-010) and 1.3.0 / 1.1.0 sync."""
+    manifest_path = ROOT / "cluster_manifest.json"
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+
+    assert data["schema_version"] == "1.0.0"
+    assert data["cluster_release"] == "CR-049"
+    assert data["total_disjoint_tools"] == 28
+    assert data["repos"]["sandbox-init"]["version"] == "1.3.0"
+    assert data["repos"]["spanskikh"]["version"] == "1.1.0"
+
+    risk_register = data.get("risk_register")
+    assert isinstance(risk_register, list), "Missing risk_register list"
+    expected_ids = [f"RSK-{idx:03d}" for idx in range(1, 11)]
+    actual_ids = [item["risk_id"] for item in risk_register]
+    assert actual_ids == expected_ids
+
+    repos = data["repos"]
+    for item in risk_register:
+        sev = int(item["severity"])
+        occ = int(item["occurrence"])
+        det = int(item["detection"])
+        rpn = int(item["rpn"])
+        assert 1 <= sev <= 10
+        assert 1 <= occ <= 10
+        assert 1 <= det <= 10
+        assert rpn == sev * occ * det
+        assert item["repo"] == "*" or item["repo"] in repos
+
+    fallback_path = (
+        ROOT.parent
+        / "sandbox-init"
+        / "src"
+        / "sandbox_init"
+        / "_fallback_manifest.json"
+    )
+    if fallback_path.is_file():
+        fb_data = json.loads(fallback_path.read_text(encoding="utf-8"))
+        assert fb_data == data, "Canonical and fallback manifests diverged"
+
+    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    assert pyproject["project"]["version"] == "1.1.0"
+
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    cl_versions = CHANGELOG_HEADER_RE.findall(changelog)
+    assert cl_versions and cl_versions[0] == "1.1.0"

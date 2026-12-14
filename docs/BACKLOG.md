@@ -274,7 +274,7 @@ This canonical cluster backlog (formerly `docs/DEFECTS_AND_CAPA.md`, renamed und
 ---
 
 ### CAPA-024: Mandatory Full-Regression Release Gate Before Major Version Bump (`(N-1).*.* -> N.0.0`)
-- **Intake Stage:** Proposed (Backlog Intake; linked to `FEAT-032`)
+- **Status:** **RESOLVED / VERIFIED (`v1.1.0`, `CR-049`)** — Codified in `spanskikh/DEVPROCESS.md` and enforced in `sandbox_init.release_audit` (`FULL_REGRESSION_GATE_FAILURE`, `--require-full-regression`, `--telemetry-db`, and automatic `detect_major_version_bumps()`).
 - **Scope:** All `7` cluster repositories (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`), `spanskikh/DEVPROCESS.md`, and `sandbox_init.release_audit`.
 - **Triggering Need:** Dynamic risk- and failure-driven test selection (`FEAT-032`) accelerates inner-loop sprint/CR execution (`(N-1).x.y`), but a major version transition (`(N-1).*.* -> N.0.0`) requires full regression assurance across all cluster invariants before release sign-off.
 - **Preventive Rules:**
@@ -285,13 +285,22 @@ This canonical cluster backlog (formerly `docs/DEFECTS_AND_CAPA.md`, renamed und
 ---
 
 ### CAPA-025: Mandatory SemVer Minor Version Bump & Multi-Surface Sync on Every CR Closure
-- **Status:** **PROPOSED (Backlog Intake — scoped for `CR-049`)**
+- **Status:** **RESOLVED / VERIFIED (`v1.1.0`, `CR-049`)** — Codified in `spanskikh/DEVPROCESS.md`, enforced in `sandbox_init.release_audit --check-manifest` (`__init__.py:__version__` AST check + `CHANGELOG.md` top SemVer check), and realigned across `sandbox-init` (`1.3.0`) and `spanskikh` (`1.1.0`).
 - **Scope:** All `7` cluster repositories (`spanskikh`, `sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`), `spanskikh/DEVPROCESS.md`, `spanskikh/cluster_manifest.json`, and `sandbox_init.release_audit`.
 - **Triggering Incident (`sandbox-init` `1.2.0` vs. `1.0.0` drift):** Cross-repo version audit after `CR-048` showed `sandbox-init/CHANGELOG.md` at `1.2.0` while `sandbox-init/pyproject.toml`, `spanskikh/cluster_manifest.json`, and annotated Git tag remained pinned at `1.0.0` because intermediate CRs lacked an explicit SemVer bump rule.
 - **Preventive Rules:**
   1. **Mandatory Minor Bump on Every CR Closure (`X.Y.Z -> X.(Y+1).0`):** Closing any Change Request (`CR-XXX`) MUST increment the SemVer minor version (`X.(Y+1).0`) on every repository modified in that CR (unless explicitly escalated to a major release `X+1.0.0` under `CAPA-024`).
   2. **Atomic 6-Surface Version Synchronization (`CAPA-011` + `CAPA-020`):** Before the HITL Git Gate, `Hat 3 (Implementer)` MUST synchronize `<repo>/pyproject.toml` (`[project].version`), `<repo>/src/<pkg>/__init__.py` (`__version__`, where present), `<repo>/CHANGELOG.md` (`## [X.(Y+1).0]`), `spanskikh/cluster_manifest.json` (`repos.<repo>.version`), `sandbox-init/src/sandbox_init/_fallback_manifest.json`, and `spanskikh/RELEASES.md`, followed by annotated tag `vX.(Y+1).0` at HITL sign-off.
   3. **Automated Audit Enforcement (`release_audit`):** `sandbox_init.release_audit --check-manifest` MUST verify exact version equality across `cluster_manifest.json`, `pyproject.toml`, `CHANGELOG.md` top release header, and `__init__.py` (`__version__` if defined) for all 7 cluster repositories.
+
+---
+
+### CAPA-026: Decouple Hardcoded `sandbox-init` Version Assertions in Sibling Contract Tests
+- **Target Milestone:** Follow-up CR prior to any sibling `v2.0.0` major release bump (`CR-049` cross-repo watchlist).
+- **Scope:** `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` (`tests/test_sbom_and_contracts.py`).
+- **Triggering Risk:** Following `sandbox-init` `1.0.0 -> 1.3.0` (`CR-049` / `CAPA-025`), four untouched sibling repositories still assert hardcoded `sandbox-init == "1.0.0"` inside local `tests/test_sbom_and_contracts.py` contract tests.
+- **Preventive Rules:**
+  1. **Manifest-Driven Version Resolution (`CAPA-020`):** Replace hardcoded `sandbox-init == "1.0.0"` expectations in sibling `tests/test_sbom_and_contracts.py` suites with dynamic `cluster_manifest.json` / SemVer floor resolution (with standalone CI fallback) before running full-cluster `v2.0.0` release verification.
 
 ---
 
@@ -332,4 +341,4 @@ Canonical intake register for product and agentic-SDLC feature requests across t
 | **FEAT-029** | Track B (Multi-Objective SMT Optimization & Harness Benchmarking) | `logistics-ops`, `abstract-ops`, `spanskikh` | **Z3 `Optimize` Pareto Gate & Minimalist-vs-Guarded Harness Matrix:** Upgrade routing/resource gates to Z3 `Optimize` for RAM/latency/risk weights and benchmark minimalist Bash harnesses vs. guarded Z3 harnesses across local CPU models. | `v2.0.0` | Proposed (Backlog Intake) |
 | **FEAT-030** | Track B (FinTech Telemetry & Invariant Profile) | `telemetry-ops` | **FinTech Stream Profile (`fin_stream`) & `fin-ops` Consumer Adapter:** Extend `telemetry-ops` with tick monotonicity, fat-finger outlier rejection, Bid <= Ask spread invariants, and double-entry reconciliation hooks. | `v2.0.0` | Proposed (Backlog Intake) |
 | **FEAT-031** | Track A (Cross-Cluster MCP Baseline Sync) | `abstract-ops`, `interview-ops`, `hostel-ops`, `spanskikh` | **Manifest-Driven Cross-Cluster MCP Tool & Version Baseline Sync (`CR-048`, `CAPA-020`, `CAPA-021`):** Replace stale hardcoded 5-repo / `20`-tool `CLUSTER_CONTRACTS` assertions in `abstract-ops`, `interview-ops`, and `hostel-ops` (`tests/test_sbom_and_contracts.py`) with a stdlib-only `spanskikh/cluster_manifest.json` loader plus embedded `28`-tool standalone CI fallback, onboard `telemetry-ops` (`rhino`, `db_ram_gb=1`, `5` tools, `0.2.0`) and `logistics-ops` `v2.0.0` (`10` tools) with `@mcp.tool()` AST extraction fallback, and preserve the `28`-tool / `863`-test cluster baseline across all `7` repos; specification and `AC-01..AC-03` RTM at [`docs/releases/CR-048.md`](releases/CR-048.md). | `v1.0.0` (`CR-048`, `CAPA-020`) | Verified (`CR-048`) |
-| **FEAT-032** | Track A (Dynamic Risk-Based Coverage) | `sandbox-init`, `spanskikh` | **Dynamic Risk- & Failure-Driven Test Coverage Planner (`CAPA-024`):** Extend `sandbox_init.test_planner` (`plan --mode dynamic`) to compute a minimal `pytest` execution subset from top-priority Risk Register entries and recent sprint/CR failures + historical timings in `test_telemetry.duckdb` within a configurable execution budget, paired with the mandatory `(N-1).*.* -> N.0.0` full-regression release gate (`CAPA-024`). | `v1.1.0` / `v2.0.0` | Proposed (Backlog Intake) |
+| **FEAT-032** | Track A (Dynamic Risk-Based Coverage) | `sandbox-init`, `spanskikh` | **Dynamic Risk- & Failure-Driven Test Coverage Planner (`CAPA-024`, `CAPA-025`):** Embed FMEA Risk Register (`RSK-001..RSK-010`) with Z3 RPN/uniqueness/repo proofs in `cluster_manifest.json` + `_fallback_manifest.json`; extend `sandbox_init.test_planner` (`plan --mode dynamic`) with static AST `import`/`call`/`direct_test` edges, read-only DuckDB timing/failure/flaky telemetry (cold-start `250ms` fallback), exact lexicographic `Z3` `QF_LIA` optimization + fail-closed `ESC-03` overflow diagnostics, and JSON/Markdown rationale reports; enforce `CAPA-024` major-release `tier-3` full-regression gate and `CAPA-025` 6-surface SemVer sync (`sandbox-init` `1.3.0`, `spanskikh` `1.1.0`); specification at [`docs/releases/CR-049.md`](releases/CR-049.md). | `v1.1.0` (`CR-049`, `CAPA-024`, `CAPA-025`) | Verified & Released (`v1.1.0`, `CR-049`) |

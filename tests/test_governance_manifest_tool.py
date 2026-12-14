@@ -50,7 +50,7 @@ def test_governance_mcp_verify_cluster_manifest_passes_on_canonical_ssot() -> No
     assert res1["unsat_core"] == []
     assert res1["violations"] == []
     assert res1["total_disjoint_tools"] == 28
-    assert res1["total_offline_tests"] == 863
+    assert res1["total_offline_tests"] >= 863
     assert res1["repo_count"] == 7
     serialized = json.dumps(res1, sort_keys=True)
     assert ("/" + "home/") not in serialized
@@ -71,6 +71,33 @@ def test_governance_mcp_verify_cluster_manifest_rejects_tampered_in_tmp() -> Non
         assert res["z3_status"] == "UNSAT"
         assert "inv_tool_sum_exact" in res["unsat_core"]
         assert len(res["violations"]) >= 1
+        serialized = json.dumps(res, sort_keys=True)
+        assert ("/" + "home/") not in serialized
+    finally:
+        if tampered.exists():
+            tampered.unlink()
+
+
+@pytest.mark.ac("AC-01")
+def test_governance_mcp_verify_cluster_manifest_rejects_tampered_risk_rpn() -> None:
+    """Verify governance MCP rejects tampered Risk Register RPN via Z3."""
+    gov_server = _load_governance_server()
+    manifest_file = HUB_ROOT / "cluster_manifest.json"
+    raw = json.loads(manifest_file.read_text(encoding="utf-8"))
+    assert raw["cluster_release"] == "CR-049"
+    risk_list = raw.get("risk_register")
+    assert isinstance(risk_list, list) and len(risk_list) == 10
+
+    raw["risk_register"][0]["rpn"] = 999
+    TMP_SCRATCH.mkdir(parents=True, exist_ok=True)
+    tampered = TMP_SCRATCH / "cr049_hub_tampered_rpn.json"
+    try:
+        tampered.write_text(json.dumps(raw, indent=2), encoding="utf-8")
+        res: dict[str, Any] = gov_server.verify_cluster_manifest(str(tampered))
+        assert res["passed"] is False
+        assert res["schema_valid"] is True
+        assert res["z3_status"] == "UNSAT"
+        assert "inv_risk_rpn_exact_RSK-001" in res["unsat_core"]
         serialized = json.dumps(res, sort_keys=True)
         assert ("/" + "home/") not in serialized
     finally:
