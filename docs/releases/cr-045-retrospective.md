@@ -2,7 +2,7 @@
 
 > **Date:** 2026-12-13  
 > **Scope:** `logistics-ops` (`v2.0.0`), `sandbox-init` (`v1.0.0`), `spanskikh` (`v1.0.0`)  
-> **Linked CAPA:** [`CAPA-020`](../DEFECTS_AND_CAPA.md)
+> **Linked CAPA:** [`CAPA-020`](../BACKLOG.md)
 
 ---
 

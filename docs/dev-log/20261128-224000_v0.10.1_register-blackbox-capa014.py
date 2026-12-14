@@ -8,11 +8,13 @@ from pathlib import Path
 
 def main(target: Path | None = None) -> int:
     """Apply the historical BUG-006..009/CAPA-014 patch idempotently."""
-    capa_path = (
-        Path(__file__).resolve().parents[2] / "docs" / "DEFECTS_AND_CAPA.md"
-        if target is None
-        else target
+    docs_dir = Path(__file__).resolve().parents[2] / "docs"
+    default_path = (
+        docs_dir / "BACKLOG.md"
+        if (docs_dir / "BACKLOG.md").is_file()
+        else docs_dir / "DEFECTS_AND_CAPA.md"
     )
+    capa_path = default_path if target is None else target
     text = capa_path.read_text(encoding="utf-8")
     if "BUG-006" in text:
         print("[dev-log] BUG-006 already present; skipping historical patch.")

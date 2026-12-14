@@ -58,7 +58,7 @@ REQUIRED_HUB_FILES: tuple[str, ...] = (
     "cluster_manifest.json",
     "docs/ARCHITECTURE.md",
     "docs/COMPLIANCE_PACK.md",
-    "docs/DEFECTS_AND_CAPA.md",
+    "docs/BACKLOG.md",
     "docs/PRODUCT_GUIDE.md",
     "docs/releases/v0.10.2-retrospective.md",
     "pyproject.toml",
@@ -465,11 +465,11 @@ def _strip_md_inline(cell: str) -> str:
 
 
 def validate_registry(root: Path) -> list[str]:
-    """Validate DEFECTS_AND_CAPA.md headings, IDs, CAPA refs, and statuses."""
+    """Validate BACKLOG.md headings, IDs, CAPA refs, and statuses."""
     violations: list[str] = []
-    capa_path = root / "docs/DEFECTS_AND_CAPA.md"
+    capa_path = root / "docs/BACKLOG.md"
     if not capa_path.is_file():
-        return ["MISSING_REGISTRY: docs/DEFECTS_AND_CAPA.md"]
+        return ["MISSING_REGISTRY: docs/BACKLOG.md"]
 
     capa = capa_path.read_text(encoding="utf-8")
     if CAPA_H2_RE.search(capa):
@@ -936,7 +936,7 @@ def _seed_clean_hub(
     (base / "docs/COMPLIANCE_PACK.md").write_text(
         "# Regulatory Compliance Pack\n\n"
         "Engineering readiness evidence; not legal advice or certification.\n"
-        "See [Registry](DEFECTS_AND_CAPA.md) for closed CAPA records.\n"
+        "See [Registry](BACKLOG.md) for closed CAPA records.\n"
         "Separates SDLC controls from runtime operator oversight.\n\n"
         "## Explicit Non-Claims\n- Neural weight proofs excluded.\n\n"
         "## EU AI Act Article 9\n- Risk management.\n\n"
@@ -962,7 +962,7 @@ def _seed_clean_hub(
     (base / "docs/PRODUCT_GUIDE.md").write_text(
         "# Product Guide\n\nClean.\n", encoding="utf-8"
     )
-    (base / "docs/DEFECTS_AND_CAPA.md").write_text(
+    (base / "docs/BACKLOG.md").write_text(
         "# Registry\n\n"
         "## Summary Matrix\n\n"
         "| Defect ID | Repo | Severity | Status | Summary | Root Cause | CAPA |\n"
@@ -1168,7 +1168,7 @@ def test_compliance_pack_dossier_structure_and_clauses(tmp_path: Path) -> None:
 
     comp_text = (ROOT / "docs/COMPLIANCE_PACK.md").read_text(encoding="utf-8")
     for token in (
-        "DEFECTS_AND_CAPA.md",
+        "BACKLOG.md",
         "sandbox_init.compliance_pack",
         "CAPA-008",
         "CAPA-014",
@@ -1264,7 +1264,7 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
         "CHANGELOG.md",
         "docs/ARCHITECTURE.md",
         "docs/PRODUCT_GUIDE.md",
-        "docs/DEFECTS_AND_CAPA.md",
+        "docs/BACKLOG.md",
     )
     doc_texts = {
         rel: (ROOT / rel).read_text(encoding="utf-8") for rel in checked_docs
@@ -1276,10 +1276,10 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
         assert "28" in text, f"{rel} missing 28 disjoint tools count"
         assert "846" in text or rel in (
             "docs/PRODUCT_GUIDE.md",
-            "docs/DEFECTS_AND_CAPA.md",
+            "docs/BACKLOG.md",
         ), f"{rel} missing 846 baseline count"
 
-    assert "FEAT-020" in doc_texts["docs/DEFECTS_AND_CAPA.md"]
+    assert "FEAT-020" in doc_texts["docs/BACKLOG.md"]
     assert "cluster_manifest.json" in doc_texts["docs/ARCHITECTURE.md"]
     assert "cluster_manifest.json" in doc_texts["docs/PRODUCT_GUIDE.md"]
     assert "cluster_manifest.json" in doc_texts["RELEASES.md"]
@@ -1355,8 +1355,8 @@ def test_dev_log_historical_script_is_guarded_and_idempotent(tmp_path: Path) -> 
     script_path = (
         ROOT / "docs/dev-log/20261128-224000_v0.10.1_register-blackbox-capa014.py"
     )
-    capa_copy = tmp_path / "DEFECTS_AND_CAPA.md"
-    original = (ROOT / "docs/DEFECTS_AND_CAPA.md").read_text(encoding="utf-8")
+    capa_copy = tmp_path / "BACKLOG.md"
+    original = (ROOT / "docs/BACKLOG.md").read_text(encoding="utf-8")
     capa_copy.write_text(original, encoding="utf-8")
 
     spec = importlib.util.spec_from_file_location("hist_dev_log", script_path)
@@ -1395,7 +1395,7 @@ def test_dev_log_historical_script_is_guarded_and_idempotent(tmp_path: Path) -> 
         f"| **FEAT-{i:03d}** | Track A | hub | Sum | v0.10.0 | Done |"
         for i in range(1, 11)
     )
-    pre_capa = pre_hub / "docs/DEFECTS_AND_CAPA.md"
+    pre_capa = pre_hub / "docs/BACKLOG.md"
     pre_capa.write_text(
         "# Registry\n\n"
         "## Summary Matrix\n\n"
@@ -2182,7 +2182,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             "# Releases\n\n## Release `v0.10.1` (Old)\n", encoding="utf-8"
         )
     elif defect_name == "non_contiguous_capa_id":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | RESOLVED | S | C | CAPA-001 |\n\n"
@@ -2195,7 +2195,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "duplicate_bug_id":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | RESOLVED | S | C | CAPA-001 |\n\n"
@@ -2208,7 +2208,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "matrix_details_drift":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | RESOLVED | S | C | CAPA-001 |\n"
@@ -2221,7 +2221,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "unbolded_open_status":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | OPEN | S | C | CAPA-001 |\n\n"
@@ -2233,7 +2233,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "backtick_open_status":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | `OPEN` | S | C | CAPA-001 |\n\n"
@@ -2245,7 +2245,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "in_progress_registry_status":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | IN PROGRESS | S | C | CAPA-001 |\n\n"
@@ -2257,7 +2257,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "unknown_matrix_capa_ref":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | RESOLVED | S | C | CAPA-099 |\n\n"
@@ -2269,7 +2269,7 @@ def test_hub_validators_catch_seeded_counterexamples(
             encoding="utf-8",
         )
     elif defect_name == "unclosed_prior_open_target":
-        (hub_dir / "docs/DEFECTS_AND_CAPA.md").write_text(
+        (hub_dir / "docs/BACKLOG.md").write_text(
             "# Registry\n\n"
             "## Summary Matrix\n\n"
             "| **BUG-001** | hub | Low | RESOLVED | S | C | CAPA-001 |\n\n"
