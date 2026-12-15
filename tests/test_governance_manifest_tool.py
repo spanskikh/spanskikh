@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import importlib
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -84,7 +85,8 @@ def test_governance_mcp_verify_cluster_manifest_rejects_tampered_risk_rpn() -> N
     gov_server = _load_governance_server()
     manifest_file = HUB_ROOT / "cluster_manifest.json"
     raw = json.loads(manifest_file.read_text(encoding="utf-8"))
-    assert raw["cluster_release"] == "CR-049"
+    cr_match = re.fullmatch(r"CR-(\d{3})", str(raw["cluster_release"]))
+    assert cr_match is not None and int(cr_match.group(1)) >= 49
     risk_list = raw.get("risk_register")
     assert isinstance(risk_list, list) and len(risk_list) == 10
 

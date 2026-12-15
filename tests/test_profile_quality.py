@@ -73,6 +73,8 @@ REQUIRED_HUB_FILES: tuple[str, ...] = (
 
 CHANGELOG_HEADER_RE = re.compile(r"^## \[(\d+\.\d+\.\d+)\]", re.MULTILINE)
 RELEASES_HEADER_RE = re.compile(r"^## Release `v(\d+\.\d+\.\d+)`", re.MULTILINE)
+SEMVER_STRICT_RE = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+CR_RELEASE_RE = re.compile(r"^CR-(\d{3})$")
 MARKDOWN_LINK_RE = re.compile(r"!?\[[^\]]+\]\(([^)\s]+)(?:\s+[^)]*)?\)")
 INLINE_CODE_RE = re.compile(r"(`+)[^\n]*?\1")
 HEADING_RE = re.compile(r"^(#{1,6})\s+(.+?)\s*$", re.MULTILINE)
@@ -1226,7 +1228,10 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
     assert manifest_path.is_file(), "Missing canonical cluster_manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert data["schema_version"] == "1.0.0"
-    assert data["cluster_release"] in {"CR-046", "CR-049"}
+    cr_match = CR_RELEASE_RE.fullmatch(str(data["cluster_release"]))
+    assert cr_match is not None and int(cr_match.group(1)) >= 46, (
+        f"Unexpected cluster_release: {data['cluster_release']!r}"
+    )
 
     repos = data["repos"]
     assert len(repos) == 7
@@ -2467,18 +2472,44 @@ def test_cr049_devprocess_codifies_capa024_and_capa025() -> None:
         assert surface_tok in devp, f"Missing CAPA-025 surface: {surface_tok}"
 
 
+def _parse_semver_tuple(version: str) -> tuple[int, int, int]:
+    """Parse strict MAJOR.MINOR.PATCH SemVer into a comparable 3-int tuple."""
+    match = SEMVER_STRICT_RE.fullmatch(version.strip())
+    assert match is not None, f"Invalid strict SemVer version: {version!r}"
+    return (int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
 @pytest.mark.ac("AC-01")
+@pytest.mark.ac("AC-04")
 @pytest.mark.ac("AC-05")
 def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
-    """Verify CR-049 risk_register (RSK-001..RSK-010) and 1.3.0 / 1.1.0 sync."""
+    """Verify manifest risk register, CR-050 SemVer floors, and CAPA-026 sync."""
     manifest_path = ROOT / "cluster_manifest.json"
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
 
     assert data["schema_version"] == "1.0.0"
-    assert data["cluster_release"] == "CR-049"
+    cluster_release = str(data["cluster_release"])
+    cr_match = CR_RELEASE_RE.fullmatch(cluster_release)
+    assert cr_match is not None and int(cr_match.group(1)) >= 50, (
+        f"Expected cluster_release >= CR-050, got {cluster_release!r}"
+    )
     assert data["total_disjoint_tools"] == 28
-    assert data["repos"]["sandbox-init"]["version"] == "1.3.0"
-    assert data["repos"]["spanskikh"]["version"] == "1.1.0"
+
+    repos = data["repos"]
+    cr050_floors: dict[str, tuple[int, int, int]] = {
+        "spanskikh": (1, 2, 0),
+        "sandbox-init": (1, 4, 0),
+        "abstract-ops": (2, 1, 0),
+        "interview-ops": (1, 1, 0),
+        "hostel-ops": (1, 1, 0),
+        "logistics-ops": (2, 1, 0),
+    }
+    for repo_name, floor in cr050_floors.items():
+        ver = str(repos[repo_name]["version"])
+        assert _parse_semver_tuple(ver) >= floor, (
+            f"{repo_name}: version {ver!r} < CR-050 floor {floor}"
+        )
+    assert repos["telemetry-ops"]["version"] == "0.2.0"
 
     risk_register = data.get("risk_register")
     assert isinstance(risk_register, list), "Missing risk_register list"
@@ -2486,7 +2517,6 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
     actual_ids = [item["risk_id"] for item in risk_register]
     assert actual_ids == expected_ids
 
-    repos = data["repos"]
     for item in risk_register:
         sev = int(item["severity"])
         occ = int(item["occurrence"])
@@ -2509,9 +2539,24 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
         fb_data = json.loads(fallback_path.read_text(encoding="utf-8"))
         assert fb_data == data, "Canonical and fallback manifests diverged"
 
+    hub_ver = str(repos["spanskikh"]["version"])
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["version"] == "1.1.0"
+    assert pyproject["project"]["version"] == hub_ver
 
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     cl_versions = CHANGELOG_HEADER_RE.findall(changelog)
-    assert cl_versions and cl_versions[0] == "1.1.0"
+    assert cl_versions and cl_versions[0] == hub_ver
+
+    releases = (ROOT / "RELEASES.md").read_text(encoding="utf-8")
+    rel_versions = RELEASES_HEADER_RE.findall(releases)
+    assert rel_versions and rel_versions[0] == hub_ver
+    assert cluster_release in releases
+
+    backlog = (ROOT / "docs" / "BACKLOG.md").read_text(encoding="utf-8")
+    capa26_match = re.search(
+        r"^### CAPA-026:.*?(?=^### |\Z)", backlog, re.MULTILINE | re.DOTALL
+    )
+    assert capa26_match is not None, "Missing CAPA-026 section in BACKLOG.md"
+    assert "RESOLVED / VERIFIED" in capa26_match.group(0), (
+        "CAPA-026 must be marked RESOLVED / VERIFIED in docs/BACKLOG.md"
+    )

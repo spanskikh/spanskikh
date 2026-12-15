@@ -3,6 +3,28 @@
 All notable governance, architecture, and cross-cluster release milestones for the `spanskikh/spanskikh` Single Source of Truth (SSoT) portfolio hub are documented in this file.
 
 
+## [1.2.0] - 2026-12-14 — CR-050: Manifest-Driven `sandbox-init` Version & Cross-Cluster Contract Sync (`CAPA-026`, `CAPA-025`)
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Replaced hardcoded `sandbox-init == "1.0.0"` assertions, brittle fallback-vs-live version equality checks, and `logistics-ops`'s pre-`CR-048` 5-service/`23`-tool static allowlist across `abstract-ops`, `interview-ops`, `hostel-ops`, and `logistics-ops` with stdlib-only dynamic `cluster_manifest.json` resolution paired with a forward-compatible SemVer-floor standalone CI fallback (`==` on live manifest, `>=` on fallback), refactored hardcoded cohort version and `CR-049` assertions in `sandbox-init` and `spanskikh`, closed `CAPA-026`, and executed atomic `CAPA-025` 6-surface minor bumps across all `6` modified repos while preserving `telemetry-ops` untouched at `v0.2.0`.
+- **Traceability:** Change Request `CR-050` (`CAPA-026`, `CAPA-025`, `CAPA-020`, `CAPA-022`, [`docs/releases/CR-050.md`](docs/releases/CR-050.md)):
+  - `sandbox-init` (`1.4.0`): `138 passed, 4 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `abstract-ops` (`2.1.0`): `78 passed, 1 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `interview-ops` (`1.1.0`): `54 passed, 2 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `hostel-ops` (`1.1.0`): `50 passed, 2 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `logistics-ops` (`2.1.0`): `435 passed, 1 deselected` offline (`ruff` `0`, `mypy --strict` `0`)
+  - `telemetry-ops` (`0.2.0`, untouched): `44 passed, 2 deselected` offline
+  - **Cluster Offline Total:** `799` offline product verification tests (`138` `sandbox-init` `v1.4.0` + `78` `abstract-ops` `v2.1.0` + `54` `interview-ops` `v1.1.0` + `50` `hostel-ops` `v1.1.0` + `435` `logistics-ops` `v2.1.0` + `44` `telemetry-ops` `v0.2.0`; upgraded from `846` initial `CR-046` baseline in `cluster_manifest.json`) + `91` `spanskikh` hub governance/script/mutation checks = `890` total (`28` disjoint FastMCP tools).
+
+### Added & Changed
+- `cluster_manifest.json`, `docs/BACKLOG.md`, `RELEASES.md`, `pyproject.toml`, `README.md`, `GEMINI.md`, & `docs/releases/CR-050.md` (`CR-050`, `CAPA-026`, `CAPA-025`): Updated `cluster_manifest.json` (`cluster_release = "CR-050"`, `890` offline tests across `7` repos, `28` disjoint tools, mirrored byte-identically into `sandbox-init/src/sandbox_init/_fallback_manifest.json`), transitioned `CAPA-026` to `RESOLVED / VERIFIED (v1.2.0, CR-050)` in `docs/BACKLOG.md`, published `Release v1.2.0` in `RELEASES.md`, and bumped `spanskikh` to `1.2.0` (`sandbox-init` `1.4.0`, `abstract-ops` `2.1.0`, `interview-ops` `1.1.0`, `hostel-ops` `1.1.0`, `logistics-ops` `2.1.0`, `telemetry-ops` `0.2.0` untouched).
+- `tests/test_profile_quality.py` & `tests/test_governance_manifest_tool.py` (`AC-04`): Refactored hardcoded `CR-049`/`1.1.0`/`1.3.0` checks into manifest-driven `^CR-\d{3}$` (`>= 50` / `>= 49`) and `CR-050` SemVer floor + live parity assertions (`91` hub checks total including `42` parametrized seeded mutation counterexamples).
+
+### Verification Evidence
+- `./scripts/run_logged.sh cr050_hub_ruff -- ../sandbox-init/.venv/bin/ruff check tests docs/dev-log`: `All checks passed!` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh cr050_hub_mypy -- ../sandbox-init/.venv/bin/mypy --strict tests docs/dev-log`: `Success: no issues found in 4 source files` (`EXIT_CODE: 0`).
+- `./scripts/run_logged.sh cr050_hub_pytest -- ../sandbox-init/.venv/bin/pytest -v`: `91 passed` (`EXIT_CODE: 0`, including `42` parametrized seeded mutation counterexamples).
+- `python -m sandbox_init.release_audit --all-repos --projects-root .. --check-sdlc --require-symlinks --check-compliance-doc --check-goals --check-manifest --require-full-regression --telemetry-db ../tmp/test_telemetry.duckdb --format summary`: `passed=True`, `violations=0` (`EXIT_CODE: 0`).
+
 ## [1.1.0] - 2026-12-14 — CR-049: Dynamic Risk- & Failure-Driven Coverage Planner, Major-Release Full-Regression Gate & Mandatory SemVer Multi-Surface Sync
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Delivered a deterministic `Z3` `QF_LIA` dynamic test coverage planner (`sandbox_init.test_planner plan --mode dynamic`) backed by a formally verified manifest Risk Register (`RSK-001..RSK-010`), static Python `ast` impact edges, and read-only DuckDB timing/failure telemetry (`FEAT-032`), paired with a non-bypassable `(N-1).*.* -> N.0.0` full-regression release gate (`CAPA-024`) and mandatory 6-surface SemVer minor-bump enforcement (`CAPA-025`), realigning `sandbox-init` to `1.3.0` and bumping `spanskikh` to `1.1.0`.

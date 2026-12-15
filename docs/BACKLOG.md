@@ -296,11 +296,11 @@ This canonical cluster backlog (formerly `docs/DEFECTS_AND_CAPA.md`, renamed und
 ---
 
 ### CAPA-026: Decouple Hardcoded `sandbox-init` Version Assertions in Sibling Contract Tests
-- **Target Milestone:** Follow-up CR prior to any sibling `v2.0.0` major release bump (`CR-049` cross-repo watchlist).
-- **Scope:** `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` (`tests/test_sbom_and_contracts.py`).
-- **Triggering Risk:** Following `sandbox-init` `1.0.0 -> 1.3.0` (`CR-049` / `CAPA-025`), four untouched sibling repositories still assert hardcoded `sandbox-init == "1.0.0"` inside local `tests/test_sbom_and_contracts.py` contract tests.
+- **Status:** **RESOLVED / VERIFIED (`v1.2.0`, `CR-050`)** — Replaced hardcoded `sandbox-init == "1.0.0"` assertions, brittle fallback-vs-live version equality checks, and `logistics-ops`'s legacy 5-service/`23`-tool static allowlist across `abstract-ops`, `interview-ops`, `hostel-ops`, and `logistics-ops` with stdlib-only dynamic `cluster_manifest.json` resolution paired with a forward-compatible SemVer-floor standalone CI fallback, refactored cohort version anchors in `sandbox-init` and `spanskikh`, and synchronized all `6` `CAPA-025` surfaces across the `6` modified repos (`telemetry-ops` untouched at `v0.2.0`).
+- **Scope:** `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops` (`tests/test_sbom_and_contracts.py`), `sandbox-init`, and `spanskikh`.
+- **Triggering Risk:** Following `sandbox-init` `1.0.0 -> 1.3.0` (`CR-049` / `CAPA-025`), four untouched sibling repositories still asserted hardcoded `sandbox-init == "1.0.0"` or brittle fallback equality inside local `tests/test_sbom_and_contracts.py` contract tests.
 - **Preventive Rules:**
-  1. **Manifest-Driven Version Resolution (`CAPA-020`):** Replace hardcoded `sandbox-init == "1.0.0"` expectations in sibling `tests/test_sbom_and_contracts.py` suites with dynamic `cluster_manifest.json` / SemVer floor resolution (with standalone CI fallback) before running full-cluster `v2.0.0` release verification.
+  1. **Manifest-Driven Version Resolution (`CAPA-020`):** Load `../spanskikh/cluster_manifest.json` via stdlib `json` when present (enforcing exact `==` SemVer parity across present siblings) and fall back to an embedded `6`-service / `28`-tool `_FALLBACK_MANIFEST` enforcing strict `MAJOR.MINOR.PATCH` SemVer floor compatibility (`>=`) in isolated single-repo CI/Docker runs.
 
 ---
 
