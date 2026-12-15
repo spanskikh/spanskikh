@@ -3,6 +3,22 @@
 All notable governance, architecture, and cross-cluster release milestones for the `spanskikh/spanskikh` Single Source of Truth (SSoT) portfolio hub are documented in this file.
 
 
+## [1.3.0] - 2026-12-15 — CR-051: Automated 6-Surface Version Bump, Cross-Repo SBOM/CBOM & Live FastMCP Parity Gates
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Delivered three deterministic verification and release-automation CLIs in `sandbox-init` (`version_bump.py`, `sbom_cbom_gate.py`, `mcp_parity.py`) with hub RTM/contract gates (`tests/test_cr051_gates.py`), dogfooded `sandbox_init.version_bump` to synchronize modified repos (`sandbox-init` `1.5.0`, `spanskikh` `1.3.0`), and closed `FEAT-039..041` in `docs/BACKLOG.md`.
+- **Traceability:** Change Request `CR-051` (`FEAT-039`, `FEAT-040`, `FEAT-041`, `CAPA-025`, `CAPA-007`, `CAPA-022`, [`docs/releases/CR-051.md`](docs/releases/CR-051.md)):
+  - **Cluster Offline Total:** `815` offline product verification tests (`154` `sandbox-init` `v1.5.0` + `78` `abstract-ops` `v2.1.0` + `54` `interview-ops` `v1.1.0` + `50` `hostel-ops` `v1.1.0` + `435` `logistics-ops` `v2.1.0` + `44` `telemetry-ops` `v0.2.0`; `890` baseline floor in `cluster_manifest.json`) + `95` `spanskikh` hub governance/script/mutation checks = `910` total (`28` disjoint FastMCP tools).
+
+### Added & Changed
+- `docs/releases/CR-051.md` & `tests/test_cr051_gates.py` (`AC-09`): Added canonical CR-051 specification, 5-point Architecture Critic audit, `AC-01..AC-09` RTM, and standalone-CI skip-safe hub contract tests (`95` hub checks total including `42` parametrized seeded mutation counterexamples).
+- `cluster_manifest.json`, `docs/BACKLOG.md`, `RELEASES.md`, `pyproject.toml`, `README.md`, `GEMINI.md`, `docs/ARCHITECTURE.md`, `docs/PRODUCT_GUIDE.md`, `docs/releases/v1.0.0-refine.md`, & `CHANGELOG.md`: Synchronized `CR-051` via dogfooded `sandbox_init.version_bump` (`spanskikh` `1.2.0 -> 1.3.0`, `sandbox-init` `1.4.0 -> 1.5.0`, byte-identical `_fallback_manifest.json`), kept unchanged `schema_version = "1.0.0"` and `28` disjoint tools, and marked `FEAT-039..041` Done.
+
+### Verification Evidence
+- `../sandbox-init/.venv/bin/ruff check tests docs/dev-log`: `All checks passed!` (`EXIT_CODE: 0`).
+- `../sandbox-init/.venv/bin/mypy --strict tests docs/dev-log`: `Success: no issues found in 5 source files` (`EXIT_CODE: 0`).
+- `../sandbox-init/.venv/bin/pytest -v`: `95 passed` (`EXIT_CODE: 0`, including `42` parametrized seeded mutation counterexamples).
+- `python -m sandbox_init.release_audit --all-repos --projects-root .. --check-sdlc --require-symlinks --check-compliance-doc --check-goals --check-manifest --format summary`: `passed=True`, `violations=0` (`EXIT_CODE: 0`).
+
 ## [1.2.0] - 2026-12-14 — CR-050: Manifest-Driven `sandbox-init` Version & Cross-Cluster Contract Sync (`CAPA-026`, `CAPA-025`)
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Replaced hardcoded `sandbox-init == "1.0.0"` assertions, brittle fallback-vs-live version equality checks, and `logistics-ops`'s pre-`CR-048` 5-service/`23`-tool static allowlist across `abstract-ops`, `interview-ops`, `hostel-ops`, and `logistics-ops` with stdlib-only dynamic `cluster_manifest.json` resolution paired with a forward-compatible SemVer-floor standalone CI fallback (`==` on live manifest, `>=` on fallback), refactored hardcoded cohort version and `CR-049` assertions in `sandbox-init` and `spanskikh`, closed `CAPA-026`, and executed atomic `CAPA-025` 6-surface minor bumps across all `6` modified repos while preserving `telemetry-ops` untouched at `v0.2.0`.
