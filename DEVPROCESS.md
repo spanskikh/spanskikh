@@ -145,3 +145,53 @@ Normative standard governing release lifecycle, traceability, document roles, qu
 - Keep Python string literals `<= 85` characters in patches (`ruff format` does not wrap long string literals, causing `E501 > 100`).
 
 - **External NDA & Brand-Sanity Gate (Out-of-Repo Check):** Before publishing any repository or pushing a release to GitHub, run an out-of-repo brand/NDA sanity scanner (e.g., `python3 ~/projects/brand_sanity_check.py`) across all tracked and non-ignored untracked files (`git ls-files --cached --others --exclude-standard`) to confirm zero occurrences of real client, partner, or former-employer names in file paths or file contents. Keep all NDA/brand-sanity scripts, regex lists, and audit logs strictly outside Git repositories so the filter definitions themselves never leak into version control or trigger self-matches.
+
+## HITL Review Gate & Anti-Cognitive-Debt Protocol
+
+Prompt command: [`docs/prompts/explain-diff.md`](docs/prompts/explain-diff.md).
+
+Human line-by-line review does not scale with agent output.
+Verification is split into deterministic gates (linters, types, PyTest, Z3, SBOM/CBOM)
+and a compact HITL gate before manual `git commit` sign-off.
+
+### 1. `/explain-diff` (mandatory step in the `Implementer` role)
+
+Executed immediately after generating `git diff` and **before** manual commit confirmation.
+Line-by-line walkthroughs are prohibited; output strictly in 4 blocks:
+
+1. **Invariants:** which business, Pydantic, or Z3 constraints are touched and how it is verified that they remain intact.
+2. **Side Effects & Boundaries:** changes in I/O, DB/DuckDB schemas, API/MCP contracts, memory, and permissions (RBAC).
+3. **Risk Focus (1–3 spots):** the most non-obvious places where a silent bug, race condition, or regression could hide.
+4. **Scope Check (what did NOT change):** confirmation that no unsolicited refactoring or "AI slop" outside the task scope was introduced.
+
+### 2. Concept Diagrams & Understanding Quiz
+
+- **Diagrams (Mermaid / PlantUML in Git):** updated when module or actor boundaries change at PR/release boundaries. Cover the relevant layers:
+  - `workflow` (states, transitions, HITL points)
+  - `deployment` (nodes, containers, networks, volumes)
+  - `layers` (domain boundaries: UI / API / core / storage)
+  - `agents` (roles, isolation, supervision)
+  - `communication` (gRPC/Protobuf, MQTT, HTTP/MCP, queues)
+- **Short Quiz (2–3 questions):** focus on **edge cases and failure modes**, not syntax (e.g., *"What happens if actor X times out?"*, *"Why was this invariant chosen over the adjacent one?"*). If the author/reviewer cannot answer a question, the diff is considered under-understood and must be split or reviewed further.
+
+### 3. UI HITL UAT (disposable interactive "microworlds")
+
+Applies to all changes affecting UI templates, reports, aggregations, and dashboards (Starlette UI, rollup reports, telemetry panels).
+
+- **Artifact:** disposable local HTML snapshot or read-only `localhost` server seeded with synthetic **edge-case data** (not happy-path fixtures):
+  - empty dataset / `0` rows;
+  - extreme values and long strings (layout and overflow check);
+  - duplicate, missing, and out-of-order timestamps;
+  - role / permission conflicts.
+- **Protocol (60–90 sec):** short checklist of 3–5 manual checks (open → filter → trigger error → verify invariant visually) → manual sign-off.
+- **Hygiene:** artifacts are written only to a gitignored directory inside the repo (e.g., `.artifacts/uat/`) and deleted after sign-off. `/tmp` is not used.
+
+### 4. SDLC Metrics (flow and quality instead of PR volume)
+
+Metrics are recorded at release boundaries (JSON log or DuckDB table) instead of counting opened PRs or lines of code:
+
+- **Acceptance Rate (AR):** `merged_or_accepted / total_opened` (tracked alongside total PR volume). Industry reference (LinearB, 2026): ~32.7% for AI-PRs vs. ~84.5% for standard PRs.
+- **First-Pass Acceptance:** share of tasks passing the HITL gate (`/explain-diff` + tests + UAT where relevant) on the first try, without rolling back to `SDET` or `Architect`.
+- **Rework Cycles:** average number of bounces between hats per `CAPA` / `FEAT`.
+- **Spec-to-Merge Lead Time:** time from spec freeze (`Architect`) to merge (split into review/UAT wait time and rework time).
+- **PR Size Guardrail:** share of diffs exceeding ~300 lines; an upward trend signals the need to split tasks in the `Architect` role.
