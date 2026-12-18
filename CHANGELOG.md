@@ -3,6 +3,22 @@
 All notable governance, architecture, and cross-cluster release milestones for the `spanskikh/spanskikh` Single Source of Truth (SSoT) portfolio hub are documented in this file.
 
 
+## [1.4.0] - 2026-12-15 — CR-052: Unified State-Chart + RBAC engine, zero-CDN Starlette UI, read-only DuckDB reporting & lock-free hub executive rollup (FEAT-033)
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Delivered a Z3-verified declarative State-Chart + RBAC engine (`sandbox_init.workflow_rbac`), thin `< 250 MB` zero-CDN Starlette ASGI UI (`sandbox_init.workflow_ui`), standardized read-only DuckDB `ClusterDomainReport` v1.0.0 exporters (`sandbox-init`, `telemetry-ops`, `abstract-ops`), and lock-free Python stdlib executive rollup (`spanskikh/scripts/executive_rollup.py`) with zero new dependencies (`ESC-03`) and unchanged `28` product + `3` governance FastMCP tools.
+- **Traceability:** Change Request `CR-052` (`FEAT-033`, `CAPA-025`, `CAPA-019`, `CAPA-022`, [`docs/releases/CR-052.md`](docs/releases/CR-052.md)):
+  - **Cluster Offline Total:** `845` offline product verification tests (`177` `sandbox-init` `v1.6.0` + `82` `abstract-ops` `v2.2.0` + `54` `interview-ops` `v1.1.0` + `50` `hostel-ops` `v1.1.0` + `435` `logistics-ops` `v2.1.0` + `47` `telemetry-ops` `v0.3.0`) + `105` `spanskikh` hub governance/script/mutation checks = `950` total (`28` disjoint FastMCP tools; `950` in `cluster_manifest.json`).
+
+### Added & Changed
+- `scripts/executive_rollup.py`, `docs/releases/CR-052.md`, & `tests/test_executive_rollup.py` (`AC-04`, `AC-06`): Added zero-dependency Python 3.12 stdlib executive rollup aggregator validating `ClusterDomainReport` v1.0.0 dicts without DuckDB locks and finalized `CR-052` governance tests (`105` hub checks total including `42` parametrized seeded mutation counterexamples).
+- `cluster_manifest.json`, `docs/BACKLOG.md`, `RELEASES.md`, `pyproject.toml`, `README.md`, `GEMINI.md`, & `CHANGELOG.md`: Synchronized `CR-052` across all `6` `CAPA-025` surfaces via `sandbox_init.version_bump` (`spanskikh` `1.3.0 -> 1.4.0`, `sandbox-init` `1.5.0 -> 1.6.0`, `telemetry-ops` `0.2.0 -> 0.3.0`, `abstract-ops` `2.1.0 -> 2.2.0`, byte-identical `_fallback_manifest.json`), updated `total_offline_tests = 950`, preserved `28` disjoint tools, and marked `FEAT-033` `Verified (CR-052)`.
+
+### Verification Evidence
+- `../sandbox-init/.venv/bin/ruff check tests scripts/executive_rollup.py docs/dev-log`: `All checks passed!` (`EXIT_CODE: 0`).
+- `../sandbox-init/.venv/bin/mypy --strict tests scripts/executive_rollup.py docs/dev-log`: `Success: no issues found in 7 source files` (`EXIT_CODE: 0`).
+- `../sandbox-init/.venv/bin/pytest -v`: `105 passed` (`EXIT_CODE: 0`, including `42` parametrized seeded mutation counterexamples).
+- `python -m sandbox_init.release_audit --all-repos --projects-root .. --check-sdlc --check-goals --check-manifest --format summary`: `passed=True`, `violations=0` (`EXIT_CODE: 0`).
+
 ## [1.3.0] - 2026-12-15 — CR-051: Automated 6-Surface Version Bump, Cross-Repo SBOM/CBOM & Live FastMCP Parity Gates
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Delivered three deterministic verification and release-automation CLIs in `sandbox-init` (`version_bump.py`, `sbom_cbom_gate.py`, `mcp_parity.py`) with hub RTM/contract gates (`tests/test_cr051_gates.py`), dogfooded `sandbox_init.version_bump` to synchronize modified repos (`sandbox-init` `1.5.0`, `spanskikh` `1.3.0`), and closed `FEAT-039..041` in `docs/BACKLOG.md`.

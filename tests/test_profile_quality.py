@@ -2503,13 +2503,13 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
         "interview-ops": (1, 1, 0),
         "hostel-ops": (1, 1, 0),
         "logistics-ops": (2, 1, 0),
+        "telemetry-ops": (0, 2, 0),
     }
     for repo_name, floor in cr050_floors.items():
         ver = str(repos[repo_name]["version"])
         assert _parse_semver_tuple(ver) >= floor, (
             f"{repo_name}: version {ver!r} < CR-050 floor {floor}"
         )
-    assert repos["telemetry-ops"]["version"] == "0.2.0"
 
     risk_register = data.get("risk_register")
     assert isinstance(risk_register, list), "Missing risk_register list"

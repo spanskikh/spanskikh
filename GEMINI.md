@@ -1,6 +1,6 @@
 # Workspace Agent Instructions (`~/projects/GEMINI.md`)
 
-Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symbolic verification cluster (`spanskikh` at **`v1.3.0`**, `sandbox-init` at **`v1.5.0`**, `interview-ops` & `hostel-ops` at **`v1.1.0`**, `abstract-ops` & `logistics-ops` at **`v2.1.0`**, plus `telemetry-ops` at **`v0.2.0`** PUBLIC — `910` offline tests [`815` product + `95` hub; `890` baseline in `cluster_manifest.json`] and `28` disjoint `FastMCP` `stdio` tools; `CAPA-001..026`, `FEAT-001..041`, `CR-051`).
+Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symbolic verification cluster (`spanskikh` at **`v1.4.0`**, `sandbox-init` at **`v1.6.0`**, `interview-ops` & `hostel-ops` at **`v1.1.0`**, `abstract-ops` at **`v2.2.0`**, `logistics-ops` at **`v2.1.0`**, plus `telemetry-ops` at **`v0.3.0`** PUBLIC — `950` offline tests [`845` product + `105` hub; `950` baseline in `cluster_manifest.json`] and `28` disjoint `FastMCP` `stdio` tools; `CAPA-001..026`, `FEAT-001..041`, `CR-052`).
 
 ## 1. Single Source of Truth (SSoT)
 - **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` (Frozen `v1.0.0` Agentic SDLC Baseline, `FEAT-006`, `FEAT-012`, `FEAT-013`, `CAPA-019`) as the authoritative SSoT before editing any repository.
