@@ -2649,9 +2649,9 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec = author_match.group(1)
     author_sec_lower = author_sec.lower()
     for author_tok in (
-        "959",
+        "960",
         "114",
-        "1,073",
+        "1,074",
         "v1.5.0",
         "first-principles",
         "chasing hype",
