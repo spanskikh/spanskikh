@@ -4,6 +4,12 @@ Official release roadmap and business-value traceability matrix across the local
 
 ---
 
+## Release `v1.5.0` (Product end-user workflow UIs, Z3 guards, read-only DuckDB reporting & 6-repo executive rollup (FEAT-034..037) — 2026-12-18)
+- **Traceability:** `CR-053` (`CAPA-025`) — `hostel-ops` (`1.2.0`), `interview-ops` (`1.2.0`), `logistics-ops` (`2.2.0`), `spanskikh` (`1.5.0`).
+- **Governance & Evidence Links:** [`CHANGELOG.md`](CHANGELOG.md) | [`docs/BACKLOG.md`](docs/BACKLOG.md) | [`cluster_manifest.json`](cluster_manifest.json)
+
+---
+
 ## Release `v1.4.0` (Unified State-Chart + RBAC engine, zero-CDN Starlette UI, read-only DuckDB reporting & lock-free hub executive rollup — 2026-12-15)
 - **Primary Business Goal — Track A & B (Unified Workflow/RBAC Engine & Read-Only Cluster Reporting Surface; [`FEAT-033`](docs/BACKLOG.md), [`CAPA-025`](docs/BACKLOG.md), [`CAPA-019`](docs/BACKLOG.md)):** Deliver a Z3-verified declarative State-Chart + RBAC engine (`sandbox_init.workflow_rbac`), deterministic SHA-256-headered Mermaid `stateDiagram-v2` drift checking, a thin `< 250 MB` zero-CDN Starlette ASGI UI (`sandbox_init.workflow_ui`), standardized read-only DuckDB `ClusterDomainReport` v1.0.0 exporters across `sandbox-init`, `telemetry-ops`, and `abstract-ops`, and a lock-free Python stdlib executive rollup (`spanskikh/scripts/executive_rollup.py`) with zero new dependencies; synchronize all 4 modified repos via `sandbox_init.version_bump` (`sandbox-init` `1.6.0`, `telemetry-ops` `0.3.0`, `abstract-ops` `2.2.0`, `spanskikh` `1.4.0`; `845` offline product tests + `105` hub checks = `950` total offline tests across `7` repos, `28` disjoint FastMCP tools unchanged).
 - **Governance & Evidence Links:** [`CHANGELOG.md`](CHANGELOG.md) | [`docs/releases/CR-052.md`](docs/releases/CR-052.md) | [`docs/BACKLOG.md`](docs/BACKLOG.md) (`FEAT-033` `Verified (CR-052)`) | [`cluster_manifest.json`](cluster_manifest.json)

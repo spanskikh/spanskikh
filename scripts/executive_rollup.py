@@ -14,6 +14,14 @@ EXPECTED_REPOS: tuple[str, ...] = (
     "telemetry-ops",
     "abstract-ops",
 )
+ALL_CLUSTER_REPOS: tuple[str, ...] = (
+    "sandbox-init",
+    "telemetry-ops",
+    "abstract-ops",
+    "logistics-ops",
+    "interview-ops",
+    "hostel-ops",
+)
 _REQUIRED_KEYS: frozenset[str] = frozenset(
     {
         "schema_version",
@@ -209,13 +217,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=None,
         help="Optional output path for the rollup JSON summary.",
     )
+    parser.add_argument(
+        "--all-cluster",
+        action="store_true",
+        default=False,
+        help="Expect all 6 product repos (ALL_CLUSTER_REPOS).",
+    )
     args = parser.parse_args(list(argv) if argv is not None else None)
 
+    expected = ALL_CLUSTER_REPOS if args.all_cluster else EXPECTED_REPOS
     reports: list[dict[str, object]] = []
     try:
         for raw_in in args.inputs:
             reports.extend(_load_reports_from_file(Path(raw_in)))
-        rollup = build_executive_rollup(reports)
+        rollup = build_executive_rollup(reports, expected_repos=expected)
     except (OSError, ValueError, json.JSONDecodeError) as exc:
         print(f"[executive_rollup] ERROR: {exc}", file=sys.stderr)
         return 1
