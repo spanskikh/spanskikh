@@ -34,7 +34,7 @@ Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symboli
 - **Server Management:** Manage MCP registrations with `agy mcp list`, `agy mcp add`, `agy mcp enable`, `agy mcp disable`, and `agy mcp remove` (global config at `~/.gemini/config/mcp_config.json`).
 - **CLI Syntax (`stdio` default):** Flags must precede `<name>`; e.g. `agy mcp add <name> <repo>/.venv/bin/python3 -m <pkg>.server`.
 - **`stdio` Transport Hygiene:** FastMCP servers using `stdio` must never write logs or banners to `stdout`; route diagnostics strictly to `stderr` or `logs/`.
-- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` (or `mcp_server.py`) before writing MCP clients or tests. Preserve `23`-tool `FastMCP` namespace disjointness across the `6` dev repos (`19` `v1.0.0` baseline tools + `4` `telemetry_*` tools in `telemetry-ops`: `telemetry_get_cell_topology`, `telemetry_verify_cell_state`, `telemetry_query_bitemporal_state`, `telemetry_run_chaos_simulation`).
+- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` (or `mcp_server.py`) before writing MCP clients or tests. Preserve `28` product + `3` governance `FastMCP` tool namespace disjointness across the `6` dev repos (`cluster_manifest.json`) and `spanskikh-governance` (`check_cr_preflight`, `validate_escalation_brief`, `verify_cluster_manifest`).
 
 ## 5. Toolchain, Code Style & Verification Gates
 - **Local `.venv/bin/` First:** Run `.venv/bin/ruff`, `.venv/bin/mypy --strict`, and `.venv/bin/pytest` inside each repository.

@@ -1305,6 +1305,25 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
             f"{rel} has stale logistics-ops v1.0.0 row"
         )
 
+    # Guard active normative lines in DEVPROCESS.md and GEMINI.md from 23-tool drift
+    devp_full = (ROOT / "DEVPROCESS.md").read_text(encoding="utf-8")
+    devp_active = devp_full.split("## 5. Two-Track Agentic Roadmap", maxsplit=1)[0]
+    gemini_active = (ROOT / "GEMINI.md").read_text(encoding="utf-8")
+    for rel, active_text in (
+        ("DEVPROCESS.md", devp_active),
+        ("GEMINI.md", gemini_active),
+    ):
+        normalized = active_text.replace("`", "")
+        assert "23 disjoint" not in normalized, (
+            f"{rel} active section reintroduced stale '23 disjoint'"
+        )
+        assert "23-tool" not in normalized, (
+            f"{rel} active section reintroduced stale '23-tool'"
+        )
+        assert "28" in normalized and "3 governance" in normalized, (
+            f"{rel} active section missing 28 product + 3 governance tools"
+        )
+
 
 def test_readme_cluster_links_and_mermaid() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
