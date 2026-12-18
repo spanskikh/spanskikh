@@ -2649,9 +2649,9 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec = author_match.group(1)
     author_sec_lower = author_sec.lower()
     for author_tok in (
-        "930",
+        "959",
         "112",
-        "1,042",
+        "1,071",
         "v1.5.0",
         "first-principles",
         "chasing hype",
@@ -2659,7 +2659,7 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
         assert author_tok in author_sec_lower, (
             f"Author & Portfolio Brief missing {author_tok!r}"
         )
-    for stale_count in ("815", "910"):
+    for stale_count in ("815", "910", "930", "1,042"):
         assert not re.search(rf"\b{stale_count}\b", author_sec), (
             f"Author & Portfolio Brief contains stale count {stale_count}"
         )

@@ -5,7 +5,7 @@ Official release roadmap and business-value traceability matrix across the local
 ---
 
 ## Release `v1.5.0` (Product end-user workflow UIs, Z3 guards, read-only DuckDB reporting, 7-repo rollup & `fin-ops` 8th-repo onboarding (`FEAT-034..038`) — 2026-12-18)
-- **Traceability:** `CR-053` (`CAPA-025`) — `hostel-ops` (`1.2.0`), `interview-ops` (`1.2.0`), `logistics-ops` (`2.2.0`), `spanskikh` (`1.5.0`); `CR-054` (`FEAT-038`) — `fin-ops` (`0.1.0` registered as 8th repository, Hop 7 in `sandbox-init`, `32` disjoint product + `3` governance `FastMCP` `stdio` tools, `8` Golden Trace scenarios including `unsat-fin`, `7`-repo `executive_rollup.py --all-cluster`, `1042` total offline tests across `8` repos).
+- **Traceability:** `CR-053` (`CAPA-025`) — `hostel-ops` (`1.2.0`), `interview-ops` (`1.2.0`), `logistics-ops` (`2.2.0`), `spanskikh` (`1.5.0`); `CR-054` (`FEAT-038`) — `fin-ops` (`0.1.0` registered as 8th repository, Hop 7 in `sandbox-init`, `32` disjoint product + `3` governance `FastMCP` `stdio` tools, `8` Golden Trace scenarios including `unsat-fin`, `7`-repo `executive_rollup.py --all-cluster`, `1071` total offline tests across `8` repos).
 - **Governance & Evidence Links:** [`CHANGELOG.md`](CHANGELOG.md) | [`docs/BACKLOG.md`](docs/BACKLOG.md) | [`cluster_manifest.json`](cluster_manifest.json)
 
 ---
