@@ -195,3 +195,12 @@ Metrics are recorded at release boundaries (JSON log or DuckDB table) instead of
 - **Rework Cycles:** average number of bounces between hats per `CAPA` / `FEAT`.
 - **Spec-to-Merge Lead Time:** time from spec freeze (`Architect`) to merge (split into review/UAT wait time and rework time).
 - **PR Size Guardrail:** share of diffs exceeding ~300 lines; an upward trend signals the need to split tasks in the `Architect` role.
+
+### Pre-HITL Gate (Hat 3 Exit)
+
+Executed sequentially after lint, type, and `pytest` gates pass and before manual `git commit` / `git push`:
+
+1. **Explain Diff:** Run `/explain-diff` (or summarize `git status -s` and `git diff` / new files by invariant and risk), then pause to ask if more details are needed.
+2. **Repo UI UAT (conditional):** If the repo has an implemented local UI, launch it on `127.0.0.1`, print the URL, pause until confirmed done, then shut it down cleanly. Otherwise explicitly state that no repo-local UI exists and skip.
+3. **Cluster HITL Sign-Off UI (`spanskikh`):** From `~/projects/spanskikh`, launch `python3 scripts/uat_dashboard.py --reports-dir ./reports --audit-log ./logs/uat_signoff.jsonl --port 8080`, print `http://127.0.0.1:8080/`, pause until all HITL records are complete, then shut it down cleanly.
+4. **HITL CLI Commands (copy-paste only; do NOT execute):** Print exact `cd <repo> && git diff && git add <allowlisted files> && git commit -m "<msg>" && git push` commands in commit order, noting any untracked files to exclude.

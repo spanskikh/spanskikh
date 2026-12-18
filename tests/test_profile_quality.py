@@ -2621,12 +2621,13 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     mermaid_match = re.search(r"```mermaid\s*\n(.*?)```", readme, re.DOTALL)
     assert mermaid_match is not None, "README.md missing mermaid block"
     mermaid_block = mermaid_match.group(1)
-    for ver_tok in ("v1.6.0", "v2.2.0", "v1.2.0", "v0.3.0", "v0.1.0"):
+    for ver_tok in ("v1.6.0", "v2.2.0", "v1.3.0", "v1.2.0", "v0.3.0", "v0.1.0"):
         assert ver_tok in mermaid_block, f"Mermaid block missing {ver_tok}"
 
     stale_mermaid_pairs: tuple[tuple[str, str], ...] = (
         ("sandbox-init", "v1.5.0"),
         ("abstract-ops", "v2.1.0"),
+        ("interview-ops", "v1.2.0"),
         ("logistics-ops", "v2.1.0"),
         ("telemetry-ops", "v0.2.0"),
     )
@@ -2649,9 +2650,9 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec = author_match.group(1)
     author_sec_lower = author_sec.lower()
     for author_tok in (
-        "969",
+        "996",
         "130",
-        "1,099",
+        "1,126",
         "v1.5.0",
         "first-principles",
         "chasing hype",
@@ -2659,7 +2660,16 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
         assert author_tok in author_sec_lower, (
             f"Author & Portfolio Brief missing {author_tok!r}"
         )
-    for stale_count in ("815", "910", "930", "1,042"):
+    for stale_count in (
+        "815",
+        "910",
+        "930",
+        "969",
+        "997",
+        "1,042",
+        "1,099",
+        "1,127",
+    ):
         assert not re.search(rf"\b{stale_count}\b", author_sec), (
             f"Author & Portfolio Brief contains stale count {stale_count}"
         )

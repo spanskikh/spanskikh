@@ -10,5 +10,6 @@ logs/
 *~
 \#*\#
 .\#*
+*.egg-info/
 
 .artifacts/uat/
