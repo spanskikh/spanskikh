@@ -2560,3 +2560,85 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
     assert "RESOLVED / VERIFIED" in capa26_match.group(0), (
         "CAPA-026 must be marked RESOLVED / VERIFIED in docs/BACKLOG.md"
     )
+
+
+def test_feat043_readme_positioning_and_cr053_parity() -> None:
+    """Verify FEAT-043 anti-hype README positioning and CR-053 version parity."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    lines = readme.splitlines()
+    assert lines, "README.md must not be empty"
+
+    first_line = lines[0]
+    assert first_line.startswith("# "), (
+        f"Expected H1 on line 1, got: {first_line!r}"
+    )
+    for h1_tok in ("Bounding AI Where Mistakes Cost Money", "Not AI for AI"):
+        assert h1_tok in first_line, f"H1 missing {h1_tok!r}: {first_line!r}"
+
+    h2_blob = "\n".join(ln for ln in lines if ln.startswith("## ")).lower()
+    for sub_tok in ("unglamorous operations", "warehouse", "hostel", "hiring"):
+        assert sub_tok in h2_blob, f"Missing H2 subtitle token: {sub_tok!r}"
+
+    assert re.search(r"\bwith[- ]ai\b", readme, re.IGNORECASE), (
+        "README.md missing With-AI contrast term"
+    )
+    assert re.search(r"\bwithout[- ]ai\b", readme, re.IGNORECASE), (
+        "README.md missing Without-AI contrast term"
+    )
+    assert re.search(
+        r"\bscope[- ]creep\s+guardrails?\b", readme, re.IGNORECASE
+    ), "README.md missing Scope-Creep Guardrails heading/term"
+
+    for surface_tok in (
+        "executive_rollup.py",
+        "reporting.py",
+        "Starlette",
+        "fin-ops",
+    ):
+        assert surface_tok in readme, f"README.md missing token: {surface_tok!r}"
+
+    mermaid_match = re.search(r"```mermaid\s*\n(.*?)```", readme, re.DOTALL)
+    assert mermaid_match is not None, "README.md missing mermaid block"
+    mermaid_block = mermaid_match.group(1)
+    for ver_tok in ("v1.6.0", "v2.2.0", "v1.2.0", "v0.3.0"):
+        assert ver_tok in mermaid_block, f"Mermaid block missing {ver_tok}"
+
+    stale_mermaid_pairs: tuple[tuple[str, str], ...] = (
+        ("sandbox-init", "v1.5.0"),
+        ("abstract-ops", "v2.1.0"),
+        ("logistics-ops", "v2.1.0"),
+        ("telemetry-ops", "v0.2.0"),
+    )
+    for repo_name, stale_ver in stale_mermaid_pairs:
+        repo_lines = [
+            ln for ln in mermaid_block.splitlines() if repo_name in ln
+        ]
+        assert repo_lines, f"Mermaid block missing {repo_name}"
+        for ln in repo_lines:
+            assert stale_ver not in ln, (
+                f"Mermaid {repo_name} still has stale {stale_ver}"
+            )
+
+    author_match = re.search(
+        r"^##\s+Author\s*&\s*Portfolio\s+Brief\b[^\n]*\n(.*?)(?=^## |\Z)",
+        readme,
+        re.MULTILINE | re.DOTALL,
+    )
+    assert author_match is not None, "Missing Author & Portfolio Brief section"
+    author_sec = author_match.group(1)
+    author_sec_lower = author_sec.lower()
+    for author_tok in (
+        "900",
+        "112",
+        "1,012",
+        "v1.5.0",
+        "first-principles",
+        "chasing hype",
+    ):
+        assert author_tok in author_sec_lower, (
+            f"Author & Portfolio Brief missing {author_tok!r}"
+        )
+    for stale_count in ("815", "910"):
+        assert not re.search(rf"\b{stale_count}\b", author_sec), (
+            f"Author & Portfolio Brief contains stale count {stale_count}"
+        )
