@@ -2650,8 +2650,8 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec_lower = author_sec.lower()
     for author_tok in (
         "959",
-        "112",
-        "1,071",
+        "113",
+        "1,072",
         "v1.5.0",
         "first-principles",
         "chasing hype",
@@ -2663,3 +2663,20 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
         assert not re.search(rf"\b{stale_count}\b", author_sec), (
             f"Author & Portfolio Brief contains stale count {stale_count}"
         )
+
+
+def test_devprocess_commit_message_traceability_standard() -> None:
+    """Verify CAPA-008 commit-message traceability rule is documented."""
+    devprocess = (Path(__file__).resolve().parent.parent / "DEVPROCESS.md").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        "Commit-Message Traceability Standard",
+        "<ID>: <type>(<scope>): <summary>",
+        "FEAT-XXX",
+        "BUG-XXX",
+        "CAPA-XXX",
+        "ADR-XXX",
+        "CR-XXX",
+    ):
+        assert token in devprocess, f"DEVPROCESS.md missing {token!r}"
