@@ -2650,8 +2650,8 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec_lower = author_sec.lower()
     for author_tok in (
         "959",
-        "113",
-        "1,072",
+        "114",
+        "1,073",
         "v1.5.0",
         "first-principles",
         "chasing hype",
@@ -2678,5 +2678,18 @@ def test_devprocess_commit_message_traceability_standard() -> None:
         "CAPA-XXX",
         "ADR-XXX",
         "CR-XXX",
+    ):
+        assert token in devprocess, f"DEVPROCESS.md missing {token!r}"
+
+
+def test_devprocess_hat_skip_requires_explicit_reason() -> None:
+    """Verify skipping any isolated role hat requires an explicit written reason."""
+    devprocess = (Path(__file__).resolve().parent.parent / "DEVPROCESS.md").read_text(
+        encoding="utf-8"
+    )
+    for token in (
+        "Hat-Skip Justification Rule",
+        "skip",
+        "explicit reason",
     ):
         assert token in devprocess, f"DEVPROCESS.md missing {token!r}"
