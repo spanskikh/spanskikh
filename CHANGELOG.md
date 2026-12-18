@@ -3,6 +3,20 @@
 All notable governance, architecture, and cross-cluster release milestones for the `spanskikh/spanskikh` Single Source of Truth (SSoT) portfolio hub are documented in this file.
 
 
+## [1.6.0] - 2026-12-18 — FEAT-027: Runtime Anti-Fabrication, Canary Tamper Guard & Deliberate `UNSAT` Abstention Suite
+### Objective & Risk Mitigated
+- **Closed Residual Risk:** Delivered deterministic offline runtime anti-fabrication (`FABRICATION_DETECTED`), self-hashed SHA-256 holdout/canary tamper guarding (`ENVIRONMENT_TAMPERING`), Python `ast` + unified-diff scope scoring, and a 12-case Z3 `UNSAT` policy abstention benchmark suite (`ABSTAINED_UNSAT` / `FABRICATED_SAT_BLOCKED`) across `sandbox-init` (`v1.7.0`), `abstract-ops` (`v2.5.0`), and `spanskikh` (`v1.6.0`) with zero new dependencies and exact **`32` disjoint product + `3` governance FastMCP tools** unchanged.
+- **Traceability:** `FEAT-027` (`CAPA-025`, `CAPA-016`, `CAPA-022`):
+  - **Cluster Offline Total:** `1192` offline product verification tests (`322` `sandbox-init` `v1.7.0` + `146` `abstract-ops` `v2.5.0` + `96` `interview-ops` `v1.3.0` + `65` `hostel-ops` `v1.2.0` + `461` `logistics-ops` `v2.2.0` + `76` `telemetry-ops` `v0.4.0` + `26` `fin-ops` `v0.2.0`) + `133` `spanskikh` hub governance/script/mutation checks = `1325` total (`32` disjoint product + `3` governance FastMCP tools; `1325` in `cluster_manifest.json`).
+
+### Added & Changed
+- `tests/test_feat027_gates.py` (`AC-05`, `AC-06`): Added 3 hub governance gate checks verifying exact `32` product + `3` governance FastMCP tools, byte-identical `cluster_manifest.json` <-> `_fallback_manifest.json` SHA-256 parity, and locked public contracts across all 4 `FEAT-027` modules (`133` hub checks total including `42` parametrized seeded mutation counterexamples).
+- `pyproject.toml`, `cluster_manifest.json`, `docs/BACKLOG.md`, `RELEASES.md`, `README.md`, & `CHANGELOG.md`: Completed `CAPA-025` 6-surface minor bumps (`sandbox-init` `1.7.0`, `abstract-ops` `2.5.0`, `spanskikh` `1.6.0`), synced `total_offline_tests = 1325` (`1192` product + `133` hub), mirrored `_fallback_manifest.json` byte-identically, and marked `FEAT-027` verified in `docs/BACKLOG.md`.
+
+### Verification Evidence
+- `../sandbox-init/.venv/bin/pytest -v`: `133 passed` (`EXIT_CODE: 0`, including `42` parametrized seeded mutation counterexamples).
+- `sandbox-init/.venv/bin/python -m sandbox_init.release_audit --all-repos --projects-root .. --check-manifest --check-sdlc --check-goals`: `passed=True`, `violations=0` (`EXIT_CODE: 0`).
+
 ## [1.5.0] - 2026-12-18 — CR-053 & CR-054: Product workflow UIs, read-only DuckDB reporting, 7-repo rollup & `fin-ops` 8th-repo onboarding (`FEAT-034..038`)
 ### Objective & Risk Mitigated
 - **Closed Residual Risk:** Delivered standalone Z3-verified, role-filtered `< 250 MB` zero-CDN Starlette end-user workflow UIs and read-only DuckDB `ClusterDomainReport` v1.0.0 exporters across `logistics-ops` (`FEAT-034`, `FEAT-035`), `interview-ops` (`FEAT-036`), and `hostel-ops` (`FEAT-037`) with zero cross-repo imports from `sandbox-init`, then registered **`fin-ops` (`v0.1.0`, `FEAT-038` / `CR-054`)** as the 8th cluster repository (Hop 7 in `sandbox-init`, `4` ADR-001 disjoint `fin_*` tools -> `32` disjoint product + `3` governance FastMCP tools, `8` Golden Trace scenarios including `unsat-fin`, `7`-repo `ALL_CLUSTER_REPOS` in `spanskikh/scripts/executive_rollup.py --all-cluster`, and `0`-violation `release_audit` across all `8` repos).
