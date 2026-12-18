@@ -21,6 +21,7 @@ ALL_CLUSTER_REPOS: tuple[str, ...] = (
     "logistics-ops",
     "interview-ops",
     "hostel-ops",
+    "fin-ops",
 )
 _REQUIRED_KEYS: frozenset[str] = frozenset(
     {
@@ -221,7 +222,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--all-cluster",
         action="store_true",
         default=False,
-        help="Expect all 6 product repos (ALL_CLUSTER_REPOS).",
+        help="Expect all 7 product repos (ALL_CLUSTER_REPOS).",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 

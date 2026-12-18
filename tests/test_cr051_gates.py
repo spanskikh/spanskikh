@@ -74,20 +74,20 @@ def test_cr051_spec_rtm_and_architecture_critic_complete() -> None:
 
 
 @pytest.mark.ac("AC-09")
-def test_cr051_manifest_schema_unchanged_at_28_tools() -> None:
-    """Verify cluster_manifest.json retains schema 1.0.0 and 28 tools."""
+def test_cr051_manifest_schema_unchanged_at_32_tools() -> None:
+    """Verify cluster_manifest.json retains schema 1.0.0 and 32 tools."""
     manifest_file = HUB_ROOT / "cluster_manifest.json"
     raw: dict[str, Any] = json.loads(manifest_file.read_text(encoding="utf-8"))
     assert raw["schema_version"] == "1.0.0"
-    assert raw["total_disjoint_tools"] == 28
+    assert raw["total_disjoint_tools"] == 32
     repos = raw["repos"]
-    assert isinstance(repos, dict) and len(repos) == 7
+    assert isinstance(repos, dict) and len(repos) == 8
     product_tools = [
         tool
         for entry in repos.values()
         for tool in entry.get("mcp_tools", [])
     ]
-    assert len(product_tools) == len(set(product_tools)) == 28
+    assert len(product_tools) == len(set(product_tools)) == 32
 
 
 @pytest.mark.ac("AC-09")
@@ -129,7 +129,7 @@ def test_cr051_sandbox_init_modules_expose_expected_contracts() -> None:
         for attr in names:
             assert hasattr(mod, attr), f"{mod.__name__} missing {attr}"
 
-    assert len(mp.SERVER_REGISTRY) == 7
+    assert len(mp.SERVER_REGISTRY) == 8
     assert len(mp.GOVERNANCE_EXPECTED_TOOLS) == 3
 
 

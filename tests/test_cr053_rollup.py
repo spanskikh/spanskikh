@@ -20,13 +20,14 @@ _CR052_DEFAULT_REPOS: tuple[str, ...] = (
     "telemetry-ops",
     "abstract-ops",
 )
-_ALL_SIX_REPOS: tuple[str, ...] = (
+_ALL_SEVEN_REPOS: tuple[str, ...] = (
     "sandbox-init",
     "telemetry-ops",
     "abstract-ops",
     "logistics-ops",
     "interview-ops",
     "hostel-ops",
+    "fin-ops",
 )
 
 
@@ -38,8 +39,8 @@ def _load_executive_rollup() -> Any:
     return importlib.import_module("executive_rollup")
 
 
-def _six_cluster_reports() -> list[dict[str, object]]:
-    """Return 6 valid ClusterDomainReport v1.0.0 dicts for all repos."""
+def _seven_cluster_reports() -> list[dict[str, object]]:
+    """Return 7 valid ClusterDomainReport v1.0.0 dicts for all repos."""
     return [
         {
             "schema_version": "1.0.0",
@@ -105,58 +106,72 @@ def _six_cluster_reports() -> list[dict[str, object]]:
             },
             "alerts": [],
         },
+        {
+            "schema_version": "1.0.0",
+            "repo": "fin-ops",
+            "domain": "fin_lob_threshold_trading",
+            "generated_at_utc": "2026-12-18T09:30:00Z",
+            "status": "OK",
+            "metrics": {
+                "total_pnl_minor": 2000,
+                "max_drawdown_bps": 0,
+                "fill_ratio": 1.0,
+            },
+            "alerts": [],
+        },
     ]
 
 
 @pytest.mark.ac("AC-07")
 def test_cr052_default_unchanged_and_all_cluster_repos_defined() -> None:
-    """Verify 3-repo EXPECTED_REPOS default stays intact alongside 6-repo."""
+    """Verify 3-repo EXPECTED_REPOS default stays intact alongside 7-repo."""
     mod = _load_executive_rollup()
 
     # INVARIANT: CR-052 3-repo default remains untouched for compatibility.
     assert tuple(mod.EXPECTED_REPOS) == _CR052_DEFAULT_REPOS
-    default_rollup = mod.build_executive_rollup(_six_cluster_reports()[:3])
+    default_rollup = mod.build_executive_rollup(_seven_cluster_reports()[:3])
     assert default_rollup["overall_status"] == "OK"
     assert default_rollup["readiness_posture"] == "READY"
     assert default_rollup["repo_count"] == 3
     assert default_rollup["missing_repos"] == []
 
-    # INVARIANT: ALL_CLUSTER_REPOS exposes all 6 product repos in order.
-    assert tuple(mod.ALL_CLUSTER_REPOS) == _ALL_SIX_REPOS
+    # INVARIANT: ALL_CLUSTER_REPOS exposes all 7 product repos in order.
+    assert tuple(mod.ALL_CLUSTER_REPOS) == _ALL_SEVEN_REPOS
 
 
 @pytest.mark.ac("AC-07")
-def test_build_executive_rollup_six_healthy_product_repos() -> None:
-    """Verify 6-repo rollup with ALL_CLUSTER_REPOS yields OK and READY."""
+def test_build_executive_rollup_seven_healthy_product_repos() -> None:
+    """Verify 7-repo rollup with ALL_CLUSTER_REPOS yields OK and READY."""
     mod = _load_executive_rollup()
     rollup = mod.build_executive_rollup(
-        _six_cluster_reports(),
+        _seven_cluster_reports(),
         expected_repos=mod.ALL_CLUSTER_REPOS,
     )
 
     assert rollup["schema_version"] == "1.0.0"
     assert rollup["overall_status"] == "OK"
     assert rollup["readiness_posture"] == "READY"
-    assert rollup["repo_count"] == 6
+    assert rollup["repo_count"] == 7
     assert rollup["missing_repos"] == []
     assert rollup["total_alerts"] == 0
-    assert rollup["repo_statuses"] == dict.fromkeys(_ALL_SIX_REPOS, "OK")
+    assert rollup["repo_statuses"] == dict.fromkeys(_ALL_SEVEN_REPOS, "OK")
     domains = rollup["domains"]
     assert domains["logistics-ops"]["domain"] == (
         "logistics_warehouse_expedition"
     )
     assert domains["interview-ops"]["domain"] == "interview_vacancy_pipeline"
     assert domains["hostel-ops"]["domain"] == "hostel_room_crew"
+    assert domains["fin-ops"]["domain"] == "fin_lob_threshold_trading"
 
 
 @pytest.mark.ac("AC-07")
-def test_all_cluster_rollup_escalates_warn_and_error_across_six_repos() -> (
+def test_all_cluster_rollup_escalates_warn_and_error_across_seven_repos() -> (
     None
 ):
-    """Verify WARN degrades and ERROR blocks readiness in 6-repo rollup."""
+    """Verify WARN degrades and ERROR blocks readiness in 7-repo rollup."""
     mod = _load_executive_rollup()
 
-    warn_reports = _six_cluster_reports()
+    warn_reports = _seven_cluster_reports()
     warn_reports[5]["status"] = "WARN"
     warn_reports[5]["alerts"] = ["CLEANING_SLA_BREACH:1"]
     warn_rollup = mod.build_executive_rollup(
@@ -168,7 +183,7 @@ def test_all_cluster_rollup_escalates_warn_and_error_across_six_repos() -> (
     assert warn_rollup["total_alerts"] == 1
     assert warn_rollup["repo_statuses"]["hostel-ops"] == "WARN"
 
-    err_reports = _six_cluster_reports()
+    err_reports = _seven_cluster_reports()
     err_reports[5]["status"] = "ERROR"
     err_reports[5]["alerts"] = ["CAPACITY_VIOLATION:RM-DRM-999"]
     err_rollup = mod.build_executive_rollup(
@@ -183,48 +198,49 @@ def test_all_cluster_rollup_escalates_warn_and_error_across_six_repos() -> (
 
 @pytest.mark.ac("AC-07")
 def test_all_cluster_rollup_flags_missing_repos_fail_closed() -> None:
-    """Verify omitting any of the 6 repos flags missing_repos and WARN."""
+    """Verify omitting any of the 7 repos flags missing_repos and WARN."""
     mod = _load_executive_rollup()
 
     three_only = mod.build_executive_rollup(
-        _six_cluster_reports()[:3],
+        _seven_cluster_reports()[:3],
         expected_repos=mod.ALL_CLUSTER_REPOS,
     )
     assert three_only["missing_repos"] == [
         "logistics-ops",
         "interview-ops",
         "hostel-ops",
+        "fin-ops",
     ]
     assert three_only["overall_status"] == "WARN"
     assert three_only["readiness_posture"] == "DEGRADED"
-    assert "MISSING_DOMAIN_REPORT:hostel-ops" in three_only["alerts"]
+    assert "MISSING_DOMAIN_REPORT:fin-ops" in three_only["alerts"]
 
-    five_only = mod.build_executive_rollup(
-        _six_cluster_reports()[:5],
+    six_only = mod.build_executive_rollup(
+        _seven_cluster_reports()[:6],
         expected_repos=mod.ALL_CLUSTER_REPOS,
     )
-    assert five_only["missing_repos"] == ["hostel-ops"]
-    assert five_only["overall_status"] == "WARN"
-    assert five_only["readiness_posture"] == "DEGRADED"
+    assert six_only["missing_repos"] == ["fin-ops"]
+    assert six_only["overall_status"] == "WARN"
+    assert six_only["readiness_posture"] == "DEGRADED"
 
 
 @pytest.mark.ac("AC-07")
 def test_all_cluster_rollup_rejects_duplicate_and_malformed() -> None:
     """Verify duplicate or malformed payloads fail closed with ValueError."""
     mod = _load_executive_rollup()
-    reports = _six_cluster_reports()
+    reports = _seven_cluster_reports()
 
     with pytest.raises(ValueError):
         mod.build_executive_rollup(
-            [*reports, dict(reports[5])],
+            [*reports, dict(reports[6])],
             expected_repos=mod.ALL_CLUSTER_REPOS,
         )
 
-    bad = dict(reports[5])
+    bad = dict(reports[6])
     bad["unexpected_field"] = True
     with pytest.raises(ValueError):
         mod.build_executive_rollup(
-            [*reports[:5], bad],
+            [*reports[:6], bad],
             expected_repos=mod.ALL_CLUSTER_REPOS,
         )
 
@@ -233,10 +249,10 @@ def test_all_cluster_rollup_rejects_duplicate_and_malformed() -> None:
 def test_all_cluster_cli_flag_and_stdlib_only_ast(tmp_path: Path) -> None:
     """Verify --all-cluster CLI flag and zero DuckDB/sandbox_init AST."""
     mod = _load_executive_rollup()
-    in_file = tmp_path / "six_reports.json"
+    in_file = tmp_path / "seven_reports.json"
     out_file = tmp_path / "rollup_out.json"
     in_file.write_text(
-        json.dumps(_six_cluster_reports(), indent=2),
+        json.dumps(_seven_cluster_reports(), indent=2),
         encoding="utf-8",
     )
 
@@ -253,7 +269,7 @@ def test_all_cluster_cli_flag_and_stdlib_only_ast(tmp_path: Path) -> None:
     payload = json.loads(out_file.read_text(encoding="utf-8"))
     assert payload["overall_status"] == "OK"
     assert payload["readiness_posture"] == "READY"
-    assert payload["repo_count"] == 6
+    assert payload["repo_count"] == 7
     assert payload["missing_repos"] == []
 
     # INVARIANT: executive_rollup.py stays stdlib-only (lock-free).

@@ -50,9 +50,9 @@ def test_governance_mcp_verify_cluster_manifest_passes_on_canonical_ssot() -> No
     assert res1["z3_status"] == "SAT"
     assert res1["unsat_core"] == []
     assert res1["violations"] == []
-    assert res1["total_disjoint_tools"] == 28
+    assert res1["total_disjoint_tools"] == 32
     assert res1["total_offline_tests"] >= 863
-    assert res1["repo_count"] == 7
+    assert res1["repo_count"] == 8
     serialized = json.dumps(res1, sort_keys=True)
     assert ("/" + "home/") not in serialized
 

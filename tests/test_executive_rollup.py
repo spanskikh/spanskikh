@@ -202,15 +202,15 @@ def test_cr052_spec_rtm_and_hygiene_complete() -> None:
 
 
 @pytest.mark.ac("AC-06")
-def test_cr052_manifest_28_tools_unchanged() -> None:
-    """Verify cluster_manifest.json retains schema 1.0.0 and 28 product tools."""
+def test_cr052_manifest_32_tools_unchanged() -> None:
+    """Verify cluster_manifest.json retains schema 1.0.0 and 32 product tools."""
     manifest_file = HUB_ROOT / "cluster_manifest.json"
     raw: dict[str, Any] = json.loads(manifest_file.read_text(encoding="utf-8"))
     assert raw["schema_version"] == "1.0.0"
-    assert raw["total_disjoint_tools"] == 28
+    assert raw["total_disjoint_tools"] == 32
     product_tools = [
         tool
         for entry in raw["repos"].values()
         for tool in entry.get("mcp_tools", [])
     ]
-    assert len(product_tools) == len(set(product_tools)) == 28
+    assert len(product_tools) == len(set(product_tools)) == 32

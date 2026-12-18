@@ -25,6 +25,7 @@ CLUSTER_REPOS = (
     "hostel-ops",
     "logistics-ops",
     "telemetry-ops",
+    "fin-ops",
 )
 REPOS_WITH_ARCHITECTURE_DOC = (
     "sandbox-init",
@@ -1234,7 +1235,7 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
     )
 
     repos = data["repos"]
-    assert len(repos) == 7
+    assert len(repos) == 8
     all_tools: list[str] = []
     total_tests = 0
     for rname, entry in repos.items():
@@ -1243,14 +1244,14 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
         all_tools.extend(tools)
         total_tests += int(entry["offline_test_count"])
 
-    assert len(all_tools) == len(set(all_tools)) == 28
-    assert data["total_disjoint_tools"] == 28
+    assert len(all_tools) == len(set(all_tools)) == 32
+    assert data["total_disjoint_tools"] == 32
     assert total_tests == data["total_offline_tests"]
     assert data["total_offline_tests"] >= 863
     assert len(data["redteam_families"]) == 10
     assert data["redteam_cases"] == 50
     assert data["uat_scenarios"] == [f"UAT-{i}" for i in range(1, 9)]
-    assert len(data["golden_scenarios"]) == 7
+    assert len(data["golden_scenarios"]) == 8
 
     # Cross-check sibling repo pyproject.toml versions when sibling repos exist
     projects_root = ROOT.parent
@@ -1278,7 +1279,7 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
         assert "CR-046" in text or rel == "README.md", (
             f"{rel} missing CR-046 traceability"
         )
-        assert "28" in text, f"{rel} missing 28 disjoint tools count"
+        assert "32" in text, f"{rel} missing 32 disjoint tools count"
         assert "846" in text or rel in (
             "docs/PRODUCT_GUIDE.md",
             "docs/BACKLOG.md",
@@ -1320,8 +1321,8 @@ def test_cluster_manifest_consistency_and_markdown_cross_checks() -> None:
         assert "23-tool" not in normalized, (
             f"{rel} active section reintroduced stale '23-tool'"
         )
-        assert "28" in normalized and "3 governance" in normalized, (
-            f"{rel} active section missing 28 product + 3 governance tools"
+        assert "32" in normalized and "3 governance" in normalized, (
+            f"{rel} active section missing 32 product + 3 governance tools"
         )
 
 
@@ -2512,7 +2513,7 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
     assert cr_match is not None and int(cr_match.group(1)) >= 50, (
         f"Expected cluster_release >= CR-050, got {cluster_release!r}"
     )
-    assert data["total_disjoint_tools"] == 28
+    assert data["total_disjoint_tools"] == 32
 
     repos = data["repos"]
     cr050_floors: dict[str, tuple[int, int, int]] = {
@@ -2523,6 +2524,7 @@ def test_cr049_manifest_risk_register_and_semver_alignment() -> None:
         "hostel-ops": (1, 1, 0),
         "logistics-ops": (2, 1, 0),
         "telemetry-ops": (0, 2, 0),
+        "fin-ops": (0, 1, 0),
     }
     for repo_name, floor in cr050_floors.items():
         ver = str(repos[repo_name]["version"])
@@ -2619,7 +2621,7 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     mermaid_match = re.search(r"```mermaid\s*\n(.*?)```", readme, re.DOTALL)
     assert mermaid_match is not None, "README.md missing mermaid block"
     mermaid_block = mermaid_match.group(1)
-    for ver_tok in ("v1.6.0", "v2.2.0", "v1.2.0", "v0.3.0"):
+    for ver_tok in ("v1.6.0", "v2.2.0", "v1.2.0", "v0.3.0", "v0.1.0"):
         assert ver_tok in mermaid_block, f"Mermaid block missing {ver_tok}"
 
     stale_mermaid_pairs: tuple[tuple[str, str], ...] = (
@@ -2647,9 +2649,9 @@ def test_feat043_readme_positioning_and_cr053_parity() -> None:
     author_sec = author_match.group(1)
     author_sec_lower = author_sec.lower()
     for author_tok in (
-        "900",
+        "930",
         "112",
-        "1,012",
+        "1,042",
         "v1.5.0",
         "first-principles",
         "chasing hype",

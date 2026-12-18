@@ -1,6 +1,6 @@
 # Workspace Agent Instructions (`~/projects/GEMINI.md`)
 
-Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symbolic verification cluster (`spanskikh` at **`v1.5.0`**, `sandbox-init` at **`v1.6.0`**, `interview-ops` & `hostel-ops` at **`v1.2.0`**, `abstract-ops` at **`v2.2.0`**, `logistics-ops` at **`v2.2.0`**, plus `telemetry-ops` at **`v0.3.0`** PUBLIC — `1011` offline tests [`900` product + `111` hub; `1011` baseline in `cluster_manifest.json`] and `28` disjoint `FastMCP` `stdio` tools; `CAPA-001..026`, `FEAT-001..041`, `CR-053`).
+Workspace-wide instruction anchor for the `spanskikh` 8-repository neuro-symbolic verification cluster (`spanskikh` at **`v1.5.0`**, `sandbox-init` at **`v1.6.0`**, `interview-ops` & `hostel-ops` at **`v1.2.0`**, `abstract-ops` at **`v2.2.0`**, `logistics-ops` at **`v2.2.0`**, `telemetry-ops` at **`v0.3.0`** PUBLIC, plus `fin-ops` at **`v0.1.0`** — `1042` offline tests [`930` product + `112` hub; `1042` baseline in `cluster_manifest.json`] and `32` disjoint product + `3` governance `FastMCP` `stdio` tools; `CAPA-001..026`, `FEAT-001..043`, `CR-054`).
 
 ## 1. Single Source of Truth (SSoT)
 - **Canonical Process Standard:** Read and follow `~/projects/spanskikh/DEVPROCESS.md` (Frozen `v1.0.0` Agentic SDLC Baseline, `FEAT-006`, `FEAT-012`, `FEAT-013`, `CAPA-019`) as the authoritative SSoT before editing any repository.
@@ -10,7 +10,7 @@ Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symboli
   - Regulatory AI compliance dossier (EU AI Act Art. 9/12/14/15 & ISO/IEC 42001): `~/projects/spanskikh/docs/COMPLIANCE_PACK.md`
   - Business product & operator workflows: `~/projects/spanskikh/docs/PRODUCT_GUIDE.md`
   - Retrospectives & refinement backlogs (`FEAT-XXX -> CR-XXX`): `~/projects/spanskikh/docs/releases/`
-- **Anti-Duplication (`CAPA-004` / `CAPA-005`):** Never duplicate `DEVPROCESS.md`, `RELEASES.md`, `docs/BACKLOG.md`, or `docs/releases/*` inside the 6 dev repos (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`).
+- **Anti-Duplication (`CAPA-004` / `CAPA-005`):** Never duplicate `DEVPROCESS.md`, `RELEASES.md`, `docs/BACKLOG.md`, or `docs/releases/*` inside the 7 dev repos (`sandbox-init`, `abstract-ops`, `interview-ops`, `hostel-ops`, `logistics-ops`, `telemetry-ops`, `fin-ops`).
 - **Rule Discovery Compatibility (`CAPA-008`):** `~/projects/GEMINI.md` and `~/projects/AGENTS.md` symlink to `spanskikh/GEMINI.md`. Antigravity CLI (`agy`) auto-loads both `GEMINI.md` and `AGENTS.md` and deduplicates by resolved path; note that directory walk-up stops at a child repository's `.git` boundary, so launch workspace-wide sessions from `~/projects` (`--add-dir ~/projects`) or explicitly read `~/projects/spanskikh/DEVPROCESS.md`.
 
 ## 2. Agent Roles, Two-Phase Protocol & Traceability
@@ -34,7 +34,7 @@ Workspace-wide instruction anchor for the `spanskikh` 7-repository neuro-symboli
 - **Server Management:** Manage MCP registrations with `agy mcp list`, `agy mcp add`, `agy mcp enable`, `agy mcp disable`, and `agy mcp remove` (global config at `~/.gemini/config/mcp_config.json`).
 - **CLI Syntax (`stdio` default):** Flags must precede `<name>`; e.g. `agy mcp add <name> <repo>/.venv/bin/python3 -m <pkg>.server`.
 - **`stdio` Transport Hygiene:** FastMCP servers using `stdio` must never write logs or banners to `stdout`; route diagnostics strictly to `stderr` or `logs/`.
-- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` (or `mcp_server.py`) before writing MCP clients or tests. Preserve `28` product + `3` governance `FastMCP` tool namespace disjointness across the `6` dev repos (`cluster_manifest.json`) and `spanskikh-governance` (`check_cr_preflight`, `validate_escalation_brief`, `verify_cluster_manifest`).
+- **Zero-Guesswork Contract Rule (`CAPA-002`):** Always inspect `models.py` and `server.py` (or `mcp_server.py`) before writing MCP clients or tests. Preserve `32` product + `3` governance `FastMCP` tool namespace disjointness across the `7` dev repos (`cluster_manifest.json`) and `spanskikh-governance` (`check_cr_preflight`, `validate_escalation_brief`, `verify_cluster_manifest`).
 
 ## 5. Toolchain, Code Style & Verification Gates
 - **Local `.venv/bin/` First:** Run `.venv/bin/ruff`, `.venv/bin/mypy --strict`, and `.venv/bin/pytest` inside each repository.
