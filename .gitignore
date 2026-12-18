@@ -13,3 +13,5 @@ logs/
 *.egg-info/
 
 .artifacts/uat/
+
+uv.lock
